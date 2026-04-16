@@ -1,0 +1,17 @@
+ARISE LOOP 3
+
+What changed:
+- Added real light/dark theme toggle in Profile
+- Unified Home, Quests, Missions, Profile with a more consistent solo-leveling style
+- Refined SystemPanel visuals with circuit-like accents
+- Missions screen polished with cleaner section cards and actions
+- Quests screen polished with clearer AI/manual quest flow
+- Removed old STATUS footer text that was cluttering the window
+
+How to run:
+1. npm install
+2. npx expo start -c
+
+Notes:
+- Notifications + AI from loop2 remain in place
+- Theme toggle is controlled from Profile > Display Mode

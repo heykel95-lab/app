@@ -1,0 +1,37 @@
+ARISE LOOP 9 — Full Upgrade
+
+NEW FEATURES:
+- Full Onboarding flow (Welcome → Name → Focus → Ready) with animated steps
+- Streak system: tracks daily streaks (current + longest) with XP multipliers
+  · 1 day = ×1.25, 3 days = ×1.50, 7 days = ×1.75, 14+ days = ×2.00
+- Persistent state: all data saved with AsyncStorage (no more resets on restart)
+- Quest History: last 30 days tracked as dots on the Home screen
+- Class unlock: fully working class selection (Warrior/Sage/Ranger/Guardian/Shadow)
+  with confirmation dialog and animated locked state
+- Outfit styles: Starter (free), Hunter (200 XP), Shadow (500 XP) with lock UI
+- Avatar expanded: Face Shape + Hair Style + Beard options now all selectable
+- Penalty quests upgraded to 3 recovery tasks instead of 2
+- Profile streak stats displayed on Hunter Card
+- Home: live today's quest progress card, XP bar, stat overview, class unlock CTA
+
+IMPROVEMENTS:
+- Missions screen: inline editing, confirm-delete dialog, ↑↓ move buttons in manage mode
+- Missions: better section headers with icons (⚡ Today, 🌅 Tomorrow, 📋 Planned)
+- Missions: summary bar (total / done / total missions count)
+- Profile: full avatar customization in one place, class path with lock/XP progress bar
+- Game store: fully typed streak + onboarding state, cleaner stat reward logic
+- XP multiplier now persists based on streak (not flat 1.0)
+- Penalty challenges increased to 3 tasks
+
+HOW TO RUN:
+1. npm install
+2. npx expo start -c
+
+NEW DEPENDENCY:
+- @react-native-async-storage/async-storage — for persistent state
+
+If you see an AsyncStorage import error, run:
+  npx expo install @react-native-async-storage/async-storage
+
+BUILD:
+- eas build --platform android --profile preview

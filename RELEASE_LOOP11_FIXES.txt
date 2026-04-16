@@ -1,0 +1,2 @@
+Fixed onboarding redirect using Redirect instead of router.replace on mount.
+Disabled notifications entirely in Expo Go on Android to stop push warning banner.

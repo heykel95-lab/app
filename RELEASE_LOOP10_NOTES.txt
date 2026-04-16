@@ -1,0 +1,59 @@
+ARISE LOOP 10 — Full Stack Release
+
+WHAT'S NEW:
+
+BACKEND (brand new):
+- Secure Express.js + TypeScript server in backend/
+- All OpenAI calls moved server-side — API key NEVER in the mobile app
+- POST /api/quests/generate — Zod-validated, rate-limited, GPT-4o powered
+- GET /api/quests/penalty — dynamic penalty quest generation
+- GET /api/quests/pool — offline suggestion pool per focus
+- GET /health — health check with OpenAI key status
+- Helmet security headers, CORS allowlist, 10kb body limit
+- Rate limiting: 60 requests per 15 minutes per IP
+- Graceful fallback to local pools when OpenAI is unavailable
+
+MOBILE — SECURITY:
+- lib/ai.ts completely rewritten — calls ARISE backend, never OpenAI directly
+- 8-second timeout on AI requests, 3-second on health check
+- Falls back to local suggestion pools silently if backend unreachable
+
+MOBILE — IN-APP TUTORIAL:
+- components/TutorialOverlay.tsx — new 8-step animated tutorial system
+- Launches automatically after onboarding completes
+- Covers: Home HUD, streak system, Quests tab, 24h timer, penalty mode,
+  Missions, Profile, class system
+- Animated modal with progress dots, skip button, position-aware placement
+- "?" button in top-right of every tab header replays tutorial at any time
+- TutorialProvider wraps the entire app in _layout.tsx
+
+MOBILE — QUESTS SCREEN:
+- Backend connection status pill (green = AI online, yellow = fallback)
+- Streak + XP multiplier banner
+- AI source badge (🤖 GPT-4o vs 💡 local fallback)
+- Timer turns yellow < 2 hours, red < 30 minutes, shows seconds when critical
+- Critical warning text when < 30 minutes remain
+- Quest builder hidden during penalty mode (cleaner UX)
+- Custom quest button shows exact fill count ("Save 2 + AI fills 2")
+- Style filters now sent to the backend for context-aware generation
+- Optional note + userName sent to backend for personalization
+
+MOBILE — ONBOARDING:
+- Launches tutorial automatically after "Enter the System"
+- Focus selection cards show stat path + class path
+- Cleaner Ready screen with summary card
+
+HOW TO RUN:
+
+Backend:
+  cd backend
+  npm install
+  cp .env.example .env   # add OPENAI_API_KEY
+  npm run dev
+
+Mobile app:
+  cp .env.example .env   # set EXPO_PUBLIC_ARISE_API_URL
+  npm install
+  npx expo start -c
+
+See README.md for full setup, API docs, and deployment instructions.

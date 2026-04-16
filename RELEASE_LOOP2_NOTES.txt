@@ -1,0 +1,25 @@
+ARISE LOOP 2
+
+What is included:
+- Notification setup with expo-notifications
+- app.json plugin entry for expo-notifications
+- Daily quest reminders and penalty notification helpers
+- Quests screen updated with:
+  - penalty popup inside the app
+  - Generate Full AI Set button
+  - manual 1 to 4 custom daily quests
+  - AI fills missing quests automatically
+  - secret quest section removed from the Quests screen
+- OpenAI client helper in lib/ai.ts
+
+Important note about AI:
+- For testing, add your key as EXPO_PUBLIC_OPENAI_API_KEY in your environment.
+- This is fine for personal testing, but not safe for a public production app.
+- For a production app, move AI calls to a secure backend.
+
+Run:
+1. npm install
+2. npx expo start -c
+
+Android build:
+- eas build --platform android --profile preview
