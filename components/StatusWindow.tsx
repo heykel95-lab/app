@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import PackAvatar from "./PackAvatar";
 import { AvatarConfig } from "../constants/avatar-pack";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSystemTheme } from "../hooks/use-system-theme";
+import { getXpIntoLevel, getXpForNextLevel } from "../stores/game-store";
 
 type Props = {
   level: number;
@@ -18,12 +19,26 @@ type Props = {
   };
 };
 
+const STAT_INFO: Record<string, string> = {
+  STR: "Strength grows from physical, fitness, and effort-based challenges. It represents body discipline.",
+  INT: "Intelligence grows from study, reading, reflection, and learning challenges. It represents mental growth.",
+  FOC: "Focus grows from deep work, discipline, and distraction-control challenges. It represents attention control.",
+  HAP: "Happiness grows from recovery, social, confidence, and wellbeing challenges. It represents emotional balance.",
+};
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
 export default function StatusWindow({ level, name, playerClass, xp, avatar, stats }: Props) {
-  const xpIntoLevel = xp % 100;
+  const xpIntoLevel = getXpIntoLevel(xp);
+  const xpForNext = getXpForNextLevel(xp);
   const mpValue = Math.min(100, Math.floor((stats.intelligence + stats.focus) / 2));
   const theme = useSystemTheme();
   const shimmer = useRef(new Animated.Value(0)).current;
   const railPulse = useRef(new Animated.Value(0.84)).current;
+  const [showAvatarPreview, setShowAvatarPreview] = useState(false);
+  const avatarRotation = useRef(new Animated.Value(0)).current;
+  const avatarRotationValue = useRef(0);
+  const avatarRotationStart = useRef(0);
 
   useEffect(() => {
     const shimmerLoop = Animated.loop(
@@ -40,25 +55,93 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
     return () => { shimmerLoop.stop(); railLoop.stop(); };
   }, [shimmer, railPulse]);
 
-  const shimmerTranslate = shimmer.interpolate({ inputRange: [0, 1], outputRange: [-260, 260] });
+  useEffect(() => {
+    const listener = avatarRotation.addListener(({ value }) => {
+      avatarRotationValue.current = value;
+    });
+    return () => avatarRotation.removeListener(listener);
+  }, [avatarRotation]);
 
-  const isLight = theme.mode === "light";
+  const shimmerTranslate = shimmer.interpolate({ inputRange: [0, 1], outputRange: [-260, 260] });
+  const avatarPanResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_evt, gesture) => Math.abs(gesture.dx) > 4,
+    onPanResponderGrant: () => {
+      avatarRotationStart.current = avatarRotationValue.current;
+    },
+    onPanResponderMove: (_evt, gesture) => {
+      avatarRotation.setValue(clamp(avatarRotationStart.current + gesture.dx * 0.45, -58, 58));
+    },
+    onPanResponderRelease: () => {
+      avatarRotationStart.current = avatarRotationValue.current;
+    },
+  }), [avatarRotation]);
+  const avatarRotateY = avatarRotation.interpolate({
+    inputRange: [-60, 60],
+    outputRange: ["-34deg", "34deg"],
+    extrapolate: "clamp",
+  });
+  const avatarTiltX = avatarRotation.interpolate({
+    inputRange: [-60, 0, 60],
+    outputRange: ["3deg", "0deg", "3deg"],
+    extrapolate: "clamp",
+  });
+
+  function resetAvatarRotation() {
+    avatarRotationStart.current = 0;
+    Animated.spring(avatarRotation, { toValue: 0, useNativeDriver: true, damping: 14, stiffness: 180 }).start();
+  }
+
+  const isLight = (theme.mode as string) === "light";
 
   // Theme-aware color tokens
-  const railColor   = isLight ? "#7c3aed" : "#b52ad8";
-  const cyanLine    = isLight ? "rgba(2,132,199,0.55)"  : "rgba(199,243,255,0.34)";
-  const cyanSoft    = isLight ? "rgba(2,132,199,0.22)"  : "rgba(199,243,255,0.18)";
-  const cyanDim     = isLight ? "rgba(2,132,199,0.08)"  : "rgba(199,243,255,0.06)";
-  const arcColor    = isLight ? "rgba(2,132,199,0.06)"  : "rgba(120,220,255,0.045)";
-  const dustColor   = isLight ? "rgba(2,100,180,0.18)"  : "rgba(190,245,255,0.14)";
-  const shimmerClr  = isLight ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.018)";
-  const coreBg      = isLight ? "rgba(255,255,255,0.98)" : "rgba(3,10,22,0.985)";
-  const outerBg     = isLight ? "#eef6ff" : "#080519";
-  const panelBg     = isLight ? "rgba(240,248,255,0.95)" : "rgba(7,17,34,0.95)";
-  const barTrackBg  = isLight ? "#dbeafe" : "#111827";
+  const railColor   = isLight ? "#7c3aed" : "#a855f7";
+  const cyanLine    = isLight ? "rgba(124,58,237,0.50)"  : "rgba(168,85,247,0.35)";
+  const cyanSoft    = isLight ? "rgba(124,58,237,0.20)"  : "rgba(168,85,247,0.18)";
+  const cyanDim     = isLight ? "rgba(124,58,237,0.08)"  : "rgba(168,85,247,0.06)";
+  const arcColor    = isLight ? "rgba(124,58,237,0.05)"  : "rgba(139,92,246,0.045)";
+  const dustColor   = isLight ? "rgba(124,58,237,0.15)"  : "rgba(168,85,247,0.12)";
+  const shimmerClr  = isLight ? "rgba(255,255,255,0.25)" : "rgba(168,85,247,0.06)";
+  const coreBg      = isLight ? "rgba(255,255,255,0.98)" : "rgba(4,4,15,0.98)";
+  const outerBg     = isLight ? "#f5f0ff" : "#08081a";
+  const panelBg     = isLight ? "rgba(245,240,255,0.95)" : "rgba(8,5,20,0.95)";
+  const barTrackBg  = isLight ? "#ede8ff" : "#0f0a1e";
 
   return (
     <View style={styles.wrap}>
+      <Modal visible={showAvatarPreview} transparent animationType="fade" onRequestClose={() => setShowAvatarPreview(false)}>
+        <View style={styles.avatarPreviewOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowAvatarPreview(false)} />
+          <View style={[styles.avatarPreviewSheet, { backgroundColor: theme.bg, borderColor: theme.borderStrong }]}>
+            <View style={styles.avatarPreviewTop}>
+              <View>
+                <Text style={[styles.avatarPreviewTitle, { color: theme.text }]}>{name || "Unnamed Hero"}</Text>
+                <Text style={[styles.avatarPreviewMeta, { color: theme.cyan }]}>JOB: {playerClass} / LV {level}</Text>
+              </View>
+              <Pressable onPress={() => setShowAvatarPreview(false)} style={[styles.avatarPreviewClose, { backgroundColor: theme.chipBg, borderColor: theme.chipBorder }]}>
+                <Text style={[styles.avatarPreviewCloseText, { color: theme.textMuted }]}>x</Text>
+              </Pressable>
+            </View>
+
+            <View style={[styles.avatarRotateStage, { backgroundColor: theme.panelSoft, borderColor: theme.borderSoft }]}>
+              <Animated.View
+                {...avatarPanResponder.panHandlers}
+                style={[
+                  styles.avatarRotateObject,
+                  { transform: [{ perspective: 900 }, { rotateY: avatarRotateY }, { rotateX: avatarTiltX }] },
+                ]}
+              >
+                <PackAvatar avatar={avatar} size={260} showAura playerClass={playerClass} />
+              </Animated.View>
+            </View>
+
+            <Text style={[styles.avatarRotateHint, { color: theme.textDim }]}>Drag left or right to rotate</Text>
+            <Pressable onPress={resetAvatarRotation} style={[styles.avatarResetButton, { backgroundColor: theme.panelStrong, borderColor: theme.border }]}>
+              <Text style={[styles.avatarResetText, { color: theme.textMuted }]}>Reset View</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       <View style={[styles.outerShell, { backgroundColor: outerBg, borderColor: theme.borderSoft }]}>
         <Animated.View style={[styles.topRail, { backgroundColor: railColor, shadowColor: isLight ? "#7c3aed" : "#d946ef", opacity: railPulse }]} />
         <Animated.View style={[styles.bottomRail, { backgroundColor: railColor, shadowColor: isLight ? "#7c3aed" : "#d946ef", opacity: railPulse }]} />
@@ -83,8 +166,8 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
           <View key={i} style={[s, { borderColor: isLight ? "rgba(124,58,237,0.4)" : "rgba(196,181,253,0.55)" }]} />
         ))}
 
-        <View style={[styles.core, { backgroundColor: coreBg, borderColor: isLight ? theme.cyan : "#c7f3ff" }]}>
-          <View style={[styles.frameOuter, { borderColor: isLight ? theme.cyan : "#c7f3ff" }]} />
+        <View style={[styles.core, { backgroundColor: coreBg, borderColor: isLight ? theme.glow : "#c4b5fd" }]}>
+          <View style={[styles.frameOuter, { borderColor: isLight ? theme.glow : "#c4b5fd" }]} />
           <View style={[styles.frameInner, { borderColor: cyanSoft }]} />
           <View style={[styles.frameInnerSoft, { borderColor: cyanDim }]} />
 
@@ -100,7 +183,7 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
             <View key={i} style={[s, { backgroundColor: cyanSoft }]} />
           ))}
           {[styles.cornerTL, styles.cornerTR, styles.cornerBL, styles.cornerBR].map((s, i) => (
-            <View key={i} style={[s, { borderColor: isLight ? theme.cyan : "#c7f3ff" }]} />
+            <View key={i} style={[s, { borderColor: isLight ? theme.glow : "#c4b5fd" }]} />
           ))}
 
           <View style={styles.textureLayer}>
@@ -122,14 +205,17 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
             style={[styles.shimmer, { backgroundColor: shimmerClr, transform: [{ translateX: shimmerTranslate }, { rotate: "16deg" }] }]}
           />
 
-          <View style={[styles.statusBox, { backgroundColor: theme.panelStrong, borderColor: isLight ? theme.cyan : "#c7f3ff" }]}>
+          <View style={[styles.statusBox, { backgroundColor: theme.panelStrong, borderColor: isLight ? theme.glow : "#c4b5fd" }]}>
             <Text style={[styles.statusText, { color: theme.text }]}>STATUS</Text>
           </View>
 
           <View style={styles.headerRow}>
-            <View style={styles.avatarCol}>
-              <PackAvatar avatar={avatar} size={90} showAura={true} />
-            </View>
+            <Pressable onPress={() => setShowAvatarPreview(true)} style={({ pressed }) => [styles.avatarCol, pressed && styles.avatarColPressed]}>
+              <PackAvatar avatar={avatar} size={90} showAura={true} playerClass={playerClass} />
+              <View style={[styles.avatarViewBadge, { backgroundColor: theme.panelStrong, borderColor: theme.chipBorder }]}>
+                <Text style={[styles.avatarViewBadgeText, { color: theme.cyan }]}>VIEW</Text>
+              </View>
+            </Pressable>
             <View style={styles.identityCol}>
               <View style={styles.levelBadge}>
                 <Text style={[styles.levelNumber, { color: theme.text }]}>{level}</Text>
@@ -143,10 +229,9 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
           </View>
 
           <View style={[styles.middlePanel, { backgroundColor: panelBg, borderColor: cyanSoft }]}>
-            <MiniBar icon="✚" label="HP" value={`${xpIntoLevel}/100`} percent={xpIntoLevel} theme={theme} barTrackBg={barTrackBg} cyanSoft={cyanSoft} />
-            <MiniBar icon="◉" label="MP" value={`${mpValue}/100`} percent={mpValue} theme={theme} barTrackBg={barTrackBg} cyanSoft={cyanSoft} />
+            <MiniBar label="XP" value={`${xpIntoLevel}/${xpForNext}`} percent={Math.round((xpIntoLevel / xpForNext) * 100)} theme={theme} barTrackBg={barTrackBg} cyanSoft={cyanSoft} />
+            <MiniBar label="MIND" value={`${mpValue}/100`} percent={mpValue} theme={theme} barTrackBg={barTrackBg} cyanSoft={cyanSoft} />
             <View style={styles.fatigueBox}>
-              <Text style={[styles.fatigueIcon, { color: theme.textSoft }]}>◌</Text>
               <Text style={[styles.fatigueLabel, { color: theme.textMuted }]}>FATIGUE</Text>
               <Text style={[styles.fatigueValue, { color: theme.text }]}>0</Text>
             </View>
@@ -154,13 +239,13 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
 
           <View style={[styles.statsPanel, { backgroundColor: panelBg, borderColor: cyanSoft }]}>
             <View style={styles.statsCol}>
-              <StatRow icon="✚" label="STR" value={stats.strength} theme={theme} />
-              <StatRow icon="➤" label="FOC" value={stats.focus} theme={theme} />
+              <StatRow label="STR" value={stats.strength} theme={theme} />
+              <StatRow label="FOC" value={stats.focus} theme={theme} />
             </View>
             <View style={[styles.statsDivider, { backgroundColor: theme.borderSoft }]} />
             <View style={styles.statsCol}>
-              <StatRow icon="◈" label="INT" value={stats.intelligence} theme={theme} />
-              <StatRow icon="♥" label="HAP" value={stats.happiness} theme={theme} />
+              <StatRow label="INT" value={stats.intelligence} theme={theme} />
+              <StatRow label="HAP" value={stats.happiness} theme={theme} />
             </View>
           </View>
         </View>
@@ -169,14 +254,13 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
   );
 }
 
-function MiniBar({ icon, label, value, percent, theme, barTrackBg, cyanSoft }: {
-  icon: string; label: string; value: string; percent: number;
+function MiniBar({ label, value, percent, theme, barTrackBg, cyanSoft }: {
+  label: string; value: string; percent: number;
   theme: ReturnType<typeof useSystemTheme>; barTrackBg: string; cyanSoft: string;
 }) {
   return (
     <View style={styles.miniBlock}>
       <View style={styles.miniHeader}>
-        <Text style={[styles.miniIcon, { color: theme.textSoft }]}>{icon}</Text>
         <Text style={[styles.miniLabel, { color: theme.textSoft }]}>{label}</Text>
       </View>
       <View style={[styles.barTrack, { backgroundColor: barTrackBg, borderColor: cyanSoft }]}>
@@ -187,20 +271,96 @@ function MiniBar({ icon, label, value, percent, theme, barTrackBg, cyanSoft }: {
   );
 }
 
-function StatRow({ icon, label, value, theme }: {
-  icon: string; label: string; value: number; theme: ReturnType<typeof useSystemTheme>;
+const STAT_ACCENT: Record<string, { dark: string; light: string }> = {
+  STR: { dark: "#f87171", light: "#dc2626" },
+  INT: { dark: "#60a5fa", light: "#2563eb" },
+  FOC: { dark: "#22d3ee", light: "#0891b2" },
+  HAP: { dark: "#4ade80", light: "#16a34a" },
+};
+
+function StatRow({ label, value, theme }: {
+  label: string; value: number; theme: ReturnType<typeof useSystemTheme>;
 }) {
+  const [open, setOpen] = useState(false);
+  const isLight = (theme.mode as string) === "light";
+  const accent = (STAT_ACCENT[label] ?? { dark: theme.cyan, light: theme.cyan })[isLight ? "light" : "dark"];
+
+  const panelBg     = isLight ? "#f8f6ff"          : "rgba(4,4,15,0.97)";
+  const panelBorder = isLight ? "rgba(124,58,237,0.55)" : "rgba(168,85,247,0.55)";
+  const railClr     = isLight ? "#7c3aed"           : "#a855f7";
+  const dimText     = isLight ? "#6b7280"           : "#9ca3af";
+
   return (
     <View style={styles.statRow}>
-      <Text style={[styles.statIcon, { color: theme.text }]}>{icon}</Text>
       <Text style={[styles.statLabel, { color: theme.text }]}>{label}</Text>
+
+      <Pressable onPress={() => setOpen(true)} hitSlop={8}
+        style={[styles.infoButton, { borderColor: theme.borderStrong }]}>
+        <Text style={[styles.infoText, { color: theme.textMuted }]}>?</Text>
+      </Pressable>
+
       <Text style={[styles.statValue, { color: theme.text }]}>{value}</Text>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.infoOverlay} onPress={() => setOpen(false)}>
+          <Pressable onPress={e => e.stopPropagation()}
+            style={[styles.infoPanel, { backgroundColor: panelBg, borderColor: panelBorder }]}>
+
+            {/* corner brackets */}
+            {([
+              styles.infoCTL, styles.infoCTR, styles.infoCBL, styles.infoCBR,
+            ] as any[]).map((s: any, i: number) => (
+              <View key={i} style={[s, { borderColor: railClr }]} />
+            ))}
+
+            {/* top accent bar */}
+            <View style={[styles.infoTopBar, { backgroundColor: accent + "33" }]} />
+
+            {/* header */}
+            <View style={styles.infoHeader}>
+              <View style={[styles.infoLabelPill, { backgroundColor: accent + "22", borderColor: accent + "88" }]}>
+                <Text style={[styles.infoLabelText, { color: accent }]}>{label}</Text>
+              </View>
+              <Pressable onPress={() => setOpen(false)} hitSlop={12}
+                style={[styles.infoCloseBtn, { borderColor: panelBorder }]}>
+                <Text style={[styles.infoCloseTxt, { color: dimText }]}>✕</Text>
+              </Pressable>
+            </View>
+
+            {/* divider */}
+            <View style={[styles.infoDivider, { backgroundColor: accent + "44" }]} />
+
+            {/* body */}
+            <Text style={[styles.infoBody, { color: isLight ? "#374151" : "#c4b5fd" }]}>
+              {STAT_INFO[label]}
+            </Text>
+
+            {/* close button */}
+            <Pressable onPress={() => setOpen(false)}
+              style={[styles.infoDismiss, { borderColor: accent + "88", backgroundColor: accent + "18" }]}>
+              <Text style={[styles.infoDismissTxt, { color: accent }]}>CLOSE</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 10, marginBottom: 10 },
+  avatarPreviewOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 18 },
+  avatarPreviewSheet: { borderRadius: 24, borderWidth: 1, padding: 18, overflow: "hidden" },
+  avatarPreviewTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  avatarPreviewTitle: { fontSize: 22, fontWeight: "900" },
+  avatarPreviewMeta: { fontSize: 12, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase", marginTop: 3 },
+  avatarPreviewClose: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  avatarPreviewCloseText: { fontSize: 16, fontWeight: "900", lineHeight: 18 },
+  avatarRotateStage: { height: 360, alignItems: "center", justifyContent: "center", borderRadius: 20, borderWidth: 1, marginBottom: 12 },
+  avatarRotateObject: { alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 18 }, elevation: 14 },
+  avatarRotateHint: { fontSize: 12, textAlign: "center", marginBottom: 14 },
+  avatarResetButton: { borderRadius: 13, borderWidth: 1, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
+  avatarResetText: { fontWeight: "900", fontSize: 13 },
   outerShell: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 18, overflow: "hidden", borderWidth: 1 },
   topRail: { position: "absolute", top: 10, left: 30, right: 30, height: 8, shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
   bottomRail: { position: "absolute", bottom: 10, left: 30, right: 30, height: 8, shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
@@ -274,7 +434,10 @@ const styles = StyleSheet.create({
   statusBox: { alignSelf: "center", minWidth: 170, borderWidth: 1.5, paddingHorizontal: 22, paddingVertical: 12, marginBottom: 24 },
   statusText: { textAlign: "center", fontSize: 24, fontWeight: "900", letterSpacing: 2 },
   headerRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 18, gap: 10 },
-  avatarCol: { alignItems: "center", justifyContent: "flex-start", marginTop: -10 },
+  avatarCol: { alignItems: "center", justifyContent: "flex-start", marginTop: -10, position: "relative" },
+  avatarColPressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
+  avatarViewBadge: { position: "absolute", bottom: -2, alignSelf: "center", borderRadius: 999, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
+  avatarViewBadgeText: { fontSize: 8, fontWeight: "900", letterSpacing: 0.7 },
   levelBadge: { flexDirection: "row", alignItems: "baseline", gap: 4, marginBottom: 4 },
   levelNumber: { fontSize: 36, fontWeight: "900", lineHeight: 40 },
   levelLabel: { fontSize: 14, fontWeight: "900", letterSpacing: 1.4 },
@@ -286,20 +449,36 @@ const styles = StyleSheet.create({
   middlePanel: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 14, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 },
   miniBlock: { flex: 1, marginRight: 10 },
   miniHeader: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  miniIcon: { fontSize: 12, marginRight: 6 },
   miniLabel: { fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
   miniValue: { fontSize: 11, fontWeight: "700", marginTop: 6 },
   barTrack: { height: 10, borderRadius: 999, overflow: "hidden", borderWidth: 1 },
   barFill: { height: "100%" },
   fatigueBox: { width: 74, alignItems: "center", justifyContent: "center", paddingTop: 2 },
-  fatigueIcon: { fontSize: 14, marginBottom: 4 },
   fatigueLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 1, marginBottom: 4 },
   fatigueValue: { fontSize: 24, fontWeight: "900" },
   statsPanel: { borderWidth: 1, flexDirection: "row", paddingHorizontal: 10, paddingVertical: 16, minHeight: 180 },
   statsCol: { flex: 1, justifyContent: "space-around" },
   statsDivider: { width: 1, marginHorizontal: 10 },
   statRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
-  statIcon: { width: 20, fontSize: 13, textAlign: "center", marginRight: 4 },
   statLabel: { fontSize: 18, fontWeight: "900", width: 46 },
+  infoButton: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center", marginRight: 10 },
+  infoText: { fontSize: 11, fontWeight: "900", lineHeight: 13 },
   statValue: { fontSize: 18, fontWeight: "900" },
+  // ── stat info modal
+  infoOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center", alignItems: "center", padding: 28 },
+  infoPanel: { width: "100%", borderWidth: 1.5, borderRadius: 6, overflow: "hidden" },
+  infoTopBar: { height: 3, width: "100%" },
+  infoHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 },
+  infoLabelPill: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 5 },
+  infoLabelText: { fontSize: 15, fontWeight: "900", letterSpacing: 2 },
+  infoCloseBtn: { width: 28, height: 28, borderRadius: 4, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  infoCloseTxt: { fontSize: 13, fontWeight: "900" },
+  infoDivider: { height: 1, marginHorizontal: 18, marginBottom: 16 },
+  infoBody: { fontSize: 14, lineHeight: 22, paddingHorizontal: 18, paddingBottom: 20 },
+  infoDismiss: { marginHorizontal: 18, marginBottom: 18, borderWidth: 1, borderRadius: 4, paddingVertical: 10, alignItems: "center" },
+  infoDismissTxt: { fontSize: 11, fontWeight: "900", letterSpacing: 2 },
+  infoCTL: { position: "absolute", top: 4,    left: 4,   width: 10, height: 10, borderTopWidth: 2, borderLeftWidth: 2 },
+  infoCTR: { position: "absolute", top: 4,    right: 4,  width: 10, height: 10, borderTopWidth: 2, borderRightWidth: 2 },
+  infoCBL: { position: "absolute", bottom: 4, left: 4,   width: 10, height: 10, borderBottomWidth: 2, borderLeftWidth: 2 },
+  infoCBR: { position: "absolute", bottom: 4, right: 4,  width: 10, height: 10, borderBottomWidth: 2, borderRightWidth: 2 },
 });

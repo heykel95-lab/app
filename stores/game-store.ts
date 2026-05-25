@@ -28,6 +28,8 @@ export type Note = {
   createdAt: number;
   updatedAt: number;
   pinned: boolean;
+  dateKey?: string;
+  images?: string[];
 };
 
 type Goal = {
@@ -35,7 +37,10 @@ type Goal = {
   totalTriangles: number; filledTriangles: number;
   color: string; createdAt: number; completedAt: number | null;
   terminatedAt?: number | null;
-  tapHistory?: number[]; // timestamps of each tap (goalId ordering for the big triangle)
+  tapHistory?: number[];
+  monthStart?: number;
+  monthEnd?: number;
+  monthlyTarget?: number;
 };
 
 type DailyChallenge = {
@@ -150,8 +155,8 @@ type GameStore = {
   setAppTheme: (theme: AppThemeMode) => void;
   setDailyQuestCount: (count: number) => void;
   addGoal: (title: string, totalTriangles: number, color: string) => void;
-  addNote: (title: string, body: string, color: string) => void;
-  updateNote: (id: number, title: string, body: string) => void;
+  addNote: (title: string, body: string, color: string, dateKey?: string, images?: string[]) => void;
+  updateNote: (id: number, title: string, body: string, color?: string, dateKey?: string, images?: string[]) => void;
   deleteNote: (id: number) => void;
   toggleNotePin: (id: number) => void;
   tapGoal: (id: number) => void;
@@ -177,6 +182,32 @@ type GameStore = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_GOAL_STEPS = 21;
+const MONTH_GOAL_DURATION_MS = 30 * DAY_MS;
+
+function getGoalMonthRange(now = Date.now()): { monthStart: number; monthEnd: number } {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  return { monthStart: start.getTime(), monthEnd: start.getTime() + MONTH_GOAL_DURATION_MS };
+}
+
+function normalizeGoal(goal: any): Goal {
+  const createdAt = typeof goal.createdAt === "number" ? goal.createdAt : Date.now();
+  const range = getGoalMonthRange(createdAt);
+  const monthlyTarget = MONTH_GOAL_STEPS;
+  return {
+    ...goal,
+    createdAt,
+    monthStart: typeof goal.monthStart === "number" ? goal.monthStart : range.monthStart,
+    monthEnd: typeof goal.monthEnd === "number" ? goal.monthEnd : range.monthEnd,
+    monthlyTarget,
+    totalTriangles: monthlyTarget,
+    filledTriangles: Math.min(goal.filledTriangles ?? 0, monthlyTarget),
+    completedAt: goal.completedAt ?? null,
+    terminatedAt: goal.terminatedAt ?? null,
+    tapHistory: goal.tapHistory ?? [],
+  };
+}
 
 const penaltyRecoveryChallenges: PenaltyChallenge[] = [
   { id: 1, title: "Complete one recovery walk", done: false },
@@ -564,35 +595,51 @@ export const useGameStore = create<GameStore>()(
       setAppTheme: (theme) => set({ appTheme: theme }),
       setDailyQuestCount: (count) => set({ dailyQuestCount: Math.max(1, Math.min(6, count)) }),
 
-      addNote: (title, body, color) => set((state) => ({
-        notes: [{ id: Date.now(), title, body, color, createdAt: Date.now(), updatedAt: Date.now(), pinned: false }, ...state.notes],
+      addNote: (title, body, color, dateKey, images) => set((state) => ({
+        notes: [{ id: Date.now(), title, body, color, images: images ?? [], createdAt: Date.now(), updatedAt: Date.now(), pinned: false, dateKey: dateKey ?? getLocalDayKey() }, ...state.notes],
       })),
-      updateNote: (id, title, body) => set((state) => ({
-        notes: state.notes.map((n) => n.id === id ? { ...n, title, body, updatedAt: Date.now() } : n),
+      updateNote: (id, title, body, color, dateKey, images) => set((state) => ({
+        notes: state.notes.map((n) => n.id === id ? { ...n, title, body, color: color ?? n.color, dateKey: dateKey ?? n.dateKey, images: images ?? n.images ?? [], updatedAt: Date.now() } : n),
       })),
       deleteNote: (id) => set((state) => ({ notes: state.notes.filter((n) => n.id !== id) })),
       toggleNotePin: (id) => set((state) => ({ notes: state.notes.map((n) => n.id === id ? { ...n, pinned: !n.pinned } : n) })),
 
-      addGoal: (title, totalTriangles, color) => set((state) => ({
-        goals: [...state.goals, { id: Date.now(), title, totalTriangles, filledTriangles: 0, color, createdAt: Date.now(), completedAt: null }],
-      })),
+      addGoal: (title, _totalTriangles, color) => set((state) => {
+        const now = Date.now();
+        const range = getGoalMonthRange(now);
+        return {
+          goals: [...state.goals, {
+            id: now,
+            title,
+            totalTriangles: MONTH_GOAL_STEPS,
+            filledTriangles: 0,
+            color,
+            createdAt: now,
+            completedAt: null,
+            terminatedAt: null,
+            tapHistory: [],
+            monthlyTarget: MONTH_GOAL_STEPS,
+            ...range,
+          }],
+        };
+      }),
       tapGoal: (id) => set((state) => ({
         goals: state.goals.map((g) => {
-          if (g.id !== id || g.terminatedAt) return g;
-          const nextFilled = g.filledTriangles + 1;
-          const newHistory = [...(g.tapHistory ?? []), Date.now()];
-          const TIERS = [6, 10, 15, 21];
-          const curIdx = TIERS.indexOf(g.totalTriangles);
-          // Auto-ascend through tiers
-          if (nextFilled >= g.totalTriangles && curIdx >= 0 && curIdx < TIERS.length - 1) {
-            return { ...g, filledTriangles: 0, totalTriangles: TIERS[curIdx + 1], completedAt: null, tapHistory: newHistory };
-          }
-          // Cap goal triangles at Radiant so the goal card never grows indefinitely.
-          if (g.totalTriangles >= 21) {
-            const clampedFilled = Math.min(nextFilled, 21);
-            return { ...g, filledTriangles: clampedFilled, totalTriangles: 21, completedAt: clampedFilled >= 21 ? Date.now() : null, tapHistory: newHistory };
-          }
-          return { ...g, filledTriangles: nextFilled, completedAt: nextFilled >= g.totalTriangles ? Date.now() : null, tapHistory: newHistory };
+          if (g.id !== id) return g;
+          const now = Date.now();
+          const goal = normalizeGoal(g);
+          if (goal.terminatedAt || goal.completedAt) return goal;
+          if (now > goal.monthEnd!) return { ...goal, terminatedAt: goal.monthEnd };
+          const nextFilled = Math.min(goal.filledTriangles + 1, MONTH_GOAL_STEPS);
+          const newHistory = [...(goal.tapHistory ?? []), now];
+          return {
+            ...goal,
+            filledTriangles: nextFilled,
+            totalTriangles: MONTH_GOAL_STEPS,
+            monthlyTarget: MONTH_GOAL_STEPS,
+            completedAt: nextFilled >= MONTH_GOAL_STEPS ? now : null,
+            tapHistory: newHistory,
+          };
         }),
         auraLevel: Math.min(5, state.auraLevel + (Math.random() < 0.15 ? 1 : 0)), // small chance to level up aura on goal tap
       })),
@@ -647,7 +694,7 @@ export const useGameStore = create<GameStore>()(
         const cleanedTitles = uniqueTitles(titles).slice(0, maxCount);
         set({
           systemFocus: trimmedFocus,
-          dailyChallenges: buildFilledDailyChallenges(trimmedFocus, learnedQuestMemory, cleanedTitles),
+          dailyChallenges: buildFilledDailyChallenges(trimmedFocus, learnedQuestMemory, cleanedTitles, maxCount),
           dailyQuestStartedAt: Date.now(),
           dailyRewardClaimed: false,
           penaltyActive: false,
@@ -696,7 +743,12 @@ export const useGameStore = create<GameStore>()(
         // v9 -> v10: add notes array and mission dueAt fields
         const state = persistedState as any;
         if (!state.notes) state.notes = [];
+        state.notes = state.notes.map((n: any) => ({
+          ...n,
+          dateKey: n.dateKey ?? getLocalDayKey(new Date(n.createdAt ?? Date.now())),
+        }));
         if (!state.goals) state.goals = [];
+        state.goals = state.goals.map(normalizeGoal);
         if (state.missions) {
           state.missions = state.missions.map((m: any) => ({
             ...m,

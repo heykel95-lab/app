@@ -1,13 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
-import DraggableFlatList, { ScaleDecorator, RenderItemParams } from "react-native-draggable-flatlist";
+import DraggableFlatList from "react-native-draggable-flatlist";
 import {
-  Alert, Animated, Dimensions, Keyboard, Modal,
+  Alert, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform,
   Pressable, ScrollView, Share, StyleSheet,
-  Text, TextInput, Vibration, View,
+  Text, TextInput, View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
+import * as MediaLibrary from "expo-media-library";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { Mission, MissionSection, Note, useGameStore } from "../../stores/game-store";
 import { scheduleMissionReminder, cancelMissionReminder } from "../../lib/notifications";
+import ScreenHeader from "../../components/ScreenHeader";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 function sameDay(a: Date, b: Date) {
@@ -17,12 +22,37 @@ function sameDay(a: Date, b: Date) {
 function fmt(d: Date) {
   return d.toLocaleDateString("default", { weekday: "long", day: "numeric", month: "long" });
 }
+function dayKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 function fmtShort(ts: number) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-const NOTE_COLORS = ["#1e293b","#14291a","#1e1029","#1a1a0e","#1a0e0e","#0e1a1a"];
-const NOTE_ACCENT = ["#38bdf8","#4ade80","#a78bfa","#facc15","#f87171","#67e8f9"];
+const NOTE_COLORS = [
+  "#ffffff", // white
+  "#fef9c3", // yellow
+  "#dbeafe", // blue
+  "#dcfce7", // green
+  "#fce7f3", // pink
+  "#ede9fe", // purple
+  "#ffedd5", // orange
+  "#1e293b", // dark slate
+  "#1e1a2e", // dark purple
+  "#14291a", // dark green
+];
+const NOTE_ACCENT = [
+  "#2563eb", // white → blue
+  "#ca8a04", // yellow → amber
+  "#1d4ed8", // blue → deep blue
+  "#16a34a", // green → emerald
+  "#db2777", // pink → rose
+  "#7c3aed", // purple → violet
+  "#ea580c", // orange → burnt orange
+  "#38bdf8", // dark slate → sky
+  "#a78bfa", // dark purple → lavender
+  "#4ade80", // dark green → lime
+];
 
 // ── Mini Calendar ─────────────────────────────────────────────────────────────
 function MiniCalendar({ selected, onSelect, markedDates }: {
@@ -81,43 +111,49 @@ function MiniCalendar({ selected, onSelect, markedDates }: {
 }
 
 // ── Draggable Task Row ────────────────────────────────────────────────────────
-const SECTION_LABELS: Record<MissionSection, string> = { today: "⚡ Today", tomorrow: "🌅 Tomorrow", planned: "📥 Unscheduled" };
-
-
-
 // ── Task Row — used with DraggableFlatList ────────────────────────────────────
 function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
-  selectMode, selected, onSelect, showDate, onMove, drag, isActive,
+  selectMode, selected, onSelect, drag, isActive, onDragStart,
 }: any) {
   const theme = useSystemTheme();
   const [editing, setEditing] = useState(false);
   const [text, setText]       = useState(mission.title);
 
   return (
-    <ScaleDecorator activeScale={1.03}>
-      <View style={{
+    <View style={{
         marginBottom: 4,
-        shadowColor: isActive ? "#000" : "transparent",
-        shadowOpacity: isActive ? 0.3 : 0,
-        shadowRadius: isActive ? 12 : 0,
-        shadowOffset: { width: 0, height: isActive ? 6 : 0 },
-        elevation: isActive ? 8 : 0,
+        transform: [{ scale: isActive ? 1.03 : 1 }],
+        shadowColor: "#000",
+        shadowOpacity: isActive ? 0.35 : 0,
+        shadowRadius: isActive ? 14 : 0,
+        shadowOffset: { width: 0, height: isActive ? 8 : 0 },
+        elevation: isActive ? 10 : 0,
       }}>
         <View style={{
           flexDirection:"row", alignItems:"center", gap: 10,
           paddingVertical: 9, paddingHorizontal: 12,
-          backgroundColor: isActive ? theme.blue+"33" : selected ? theme.blue+"22" : theme.panelStrong,
-          borderRadius: 12, borderWidth: 1.5,
-          borderColor: isActive ? theme.cyan : selected ? theme.blue : theme.borderSoft,
+          backgroundColor: isActive ? theme.glowSoft : selected ? theme.chipBg : theme.panelStrong,
+          borderRadius: 8, borderWidth: 1, borderLeftWidth: isActive ? 3 : 1,
+          borderColor: isActive ? "#a855f7" : selected ? "rgba(139,92,246,0.5)" : theme.borderSoft,
+          borderLeftColor: isActive ? "#a855f7" : selected ? "#a855f7" : theme.borderSoft,
           opacity: mission.done && !selectMode ? 0.55 : 1,
         }}>
           {/* Drag handle — long press to drag */}
           <Pressable
-            onLongPress={drag}
-            delayLongPress={200}
+            onLongPress={() => {
+              onDragStart?.();
+              drag?.();
+            }}
+            delayLongPress={160}
             hitSlop={8}
-            style={{ paddingHorizontal: 4, paddingVertical: 6 }}>
-            <Text style={{ color: isActive ? theme.cyan : theme.textDim, fontSize: 16 }}>⠿</Text>
+            style={{
+              width: 28, height: 32, borderRadius: 9,
+              alignItems: "center", justifyContent: "center",
+              backgroundColor: isActive ? "rgba(168,85,247,0.18)" : "rgba(139,92,246,0.08)",
+              borderWidth: 1,
+              borderColor: isActive ? "#a855f7" : "rgba(139,92,246,0.18)",
+            }}>
+            <Ionicons name="reorder-three-outline" size={19} color={isActive ? "#a855f7" : theme.textMuted} />
           </Pressable>
 
           {/* Checkbox / select */}
@@ -146,14 +182,16 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
                 onSubmitEditing={() => { onEdit(text); setEditing(false); }}/>
             ) : (
               <Pressable onPress={() => selectMode ? onSelect() : null}
-                onLongPress={() => !selectMode && setEditing(true)} delayLongPress={600}>
+                onLongPress={() => {
+                  if (!selectMode) setEditing(true);
+                }} delayLongPress={500}>
                 <Text style={{ color: theme.text, fontSize: 14, lineHeight: 19,
                   textDecorationLine: mission.done ? "line-through" : "none" }} numberOfLines={2}>
                   {mission.title}
                 </Text>
                 {mission.dueAt ? (
                   <Text style={{ color: mission.dueAt < Date.now() ? theme.danger : theme.cyan, fontSize: 11, marginTop: 1 }}>
-                    🔔 {new Date(mission.dueAt).toLocaleDateString([],{month:"short",day:"numeric"})} {fmtShort(mission.dueAt)}
+                    Reminder {new Date(mission.dueAt).toLocaleDateString([],{month:"short",day:"numeric"})} {fmtShort(mission.dueAt)}
                   </Text>
                 ) : null}
               </Pressable>
@@ -162,18 +200,17 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
 
           {/* Actions */}
           {!selectMode && (
-            <View style={{ flexDirection:"row", gap:2 }}>
+            <View style={{ flexDirection:"row", alignItems: "center", gap:2 }}>
               <Pressable onPress={onSetDue} hitSlop={8} style={{ padding:4 }}>
-                <Text style={{ fontSize:13 }}>{mission.dueAt ? "🔔" : "⏰"}</Text>
+                <Ionicons name={mission.dueAt ? "notifications" : "time-outline"} size={16} color={theme.textMuted}/>
               </Pressable>
               <Pressable onPress={onDelete} hitSlop={8} style={{ padding:4 }}>
-                <Text style={{ fontSize:13 }}>🗑</Text>
+                <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
               </Pressable>
             </View>
           )}
         </View>
       </View>
-    </ScaleDecorator>
   );
 }
 
@@ -183,16 +220,25 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
 
 // ── Note card (preview) ───────────────────────────────────────────────────────
 function NoteCard({ note, onPress }: any) {
+  const theme = useSystemTheme();
   const accent = NOTE_ACCENT[NOTE_COLORS.indexOf(note.color)] ?? "#38bdf8";
+  const adaptiveDefault = note.color === "#ffffff";
+  const appIsLight = (theme.mode as string) === "light";
+  const noteBg = adaptiveDefault ? (appIsLight ? "#ffffff" : theme.panelStrong) : note.color;
+  const lightSurface = adaptiveDefault ? appIsLight : note.color === "#ffffff";
+  const primary = lightSurface ? "#111827" : theme.text;
+  const secondary = lightSurface ? "#4b5563" : theme.textSoft;
+  const muted = lightSurface ? "#9ca3af" : theme.textDim;
+  const emptyCheck = lightSurface ? "#9ca3af" : theme.textDim;
   // Parse body for display
   const lines = (note.body ?? "").split("\n").filter((l: string) => l.trim());
   return (
     <Pressable onPress={onPress} style={{
-      backgroundColor: note.color, borderRadius: 14, padding: 12, marginBottom: 8,
-      borderWidth: note.pinned ? 2 : 0, borderColor: accent,
+      backgroundColor: noteBg, borderRadius: 14, padding: 12, marginBottom: 8,
+      borderWidth: note.pinned ? 2 : 1, borderColor: note.pinned ? accent : lightSurface ? "#e5e7eb" : theme.borderSoft,
     }}>
-      {note.pinned && <Text style={{ color: accent, fontSize: 10, marginBottom: 3 }}>📌 Pinned</Text>}
-      <Text style={{ color:"#fff", fontWeight:"800", fontSize: 13, marginBottom: 4 }} numberOfLines={1}>
+      {note.pinned && <Text style={{ color: accent, fontSize: 10, marginBottom: 3 }}>Pinned</Text>}
+      <Text style={{ color:primary, fontWeight:"800", fontSize: 13, marginBottom: 4 }} numberOfLines={1}>
         {note.title || "Untitled"}
       </Text>
       {lines.slice(0, 4).map((l: string, i: number) => {
@@ -202,188 +248,431 @@ function NoteCard({ note, onPress }: any) {
         const text = l.replace(/^\[[ x]\] |^- /, "");
         return (
           <View key={i} style={{ flexDirection:"row", alignItems:"center", gap: 6, marginBottom: 2 }}>
-            {isCheck && <Text style={{ color: isDone ? accent : "rgba(255,255,255,0.4)", fontSize: 11 }}>{isDone ? "☑" : "☐"}</Text>}
+            {isCheck && <Text style={{ color: isDone ? accent : emptyCheck, fontSize: 11 }}>{isDone ? "☑" : "☐"}</Text>}
             {isBullet && <Text style={{ color: accent, fontSize: 11 }}>•</Text>}
-            <Text style={{ color: isDone ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.8)",
+            <Text style={{ color: isDone ? muted : secondary,
               fontSize: 11, lineHeight: 16, flex:1,
               textDecorationLine: isDone ? "line-through" : "none" }} numberOfLines={1}>{text}</Text>
           </View>
         );
       })}
+      {(note.images ?? []).length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+          {(note.images as string[]).map((uri: string, i: number) => (
+            <Image key={i} source={{ uri }} style={{ width: 56, height: 56, borderRadius: 8, marginRight: 6 }} resizeMode="cover" />
+          ))}
+        </ScrollView>
+      )}
     </Pressable>
   );
 }
 
-// ── Note Editor ───────────────────────────────────────────────────────────────
-type NoteMode = "text" | "bullets" | "checklist";
+// ── Photo types ───────────────────────────────────────────────────────────────
+type ImgItem = { id: number; uri: string };
 
-function NoteEditor({ note, onSave, onDelete, onClose }: {
-  note?: Note; onSave: (t: string, b: string, c: string) => void;
-  onDelete?: () => void; onClose: () => void;
+// ── Photo Viewer ──────────────────────────────────────────────────────────────
+function PhotoViewer({ images, startIndex, onClose, onUpdateImage, onDeleteImage }: {
+  images: string[];
+  startIndex: number;
+  onClose: () => void;
+  onUpdateImage: (idx: number, newUri: string) => void;
+  onDeleteImage: (idx: number) => void;
 }) {
-  const [title, setTitle] = useState(note?.title ?? "");
-  const [color, setColor] = useState(note?.color ?? NOTE_COLORS[0]);
-  const accent = NOTE_ACCENT[NOTE_COLORS.indexOf(color)] ?? "#38bdf8";
+  const [currentIdx, setCurrentIdx] = useState(startIndex);
+  const [busy, setBusy] = useState(false);
 
-  // Detect initial mode from body
-  const parseInitialMode = (b: string): NoteMode => {
-    if (!b) return "text";
-    const lines = b.split("\n");
-    const firstNonEmpty = lines.find(l => l.trim());
-    if (!firstNonEmpty) return "text";
-    if (firstNonEmpty.startsWith("[ ] ") || firstNonEmpty.startsWith("[x] ")) return "checklist";
-    if (firstNonEmpty.startsWith("- ")) return "bullets";
-    return "text";
-  };
+  useEffect(() => {
+    if (images.length === 0) { onClose(); return; }
+    if (currentIdx >= images.length) setCurrentIdx(images.length - 1);
+  }, [images.length]);
 
-  // Store items as clean text array + mode — NO raw markdown in state
-  const parseBody = (b: string, mode: NoteMode): string[] => {
-    if (!b) return [""];
-    return b.split("\n").map(l => {
-      if (mode === "bullets") return l.startsWith("- ") ? l.slice(2) : l;
-      if (mode === "checklist") return l.replace(/^\[[ x]\] /, "");
-      return l;
-    });
-  };
+  const uri = images[currentIdx] ?? images[0];
 
-  const initialMode = parseInitialMode(note?.body ?? "");
-  const [mode, setMode] = useState<NoteMode>(initialMode);
-  const [items, setItems] = useState<string[]>(() => parseBody(note?.body ?? "", initialMode));
-  const [checkDone, setCheckDone] = useState<boolean[]>(() => {
-    if (!note?.body) return [false];
-    return note.body.split("\n").map(l => l.startsWith("[x] "));
-  });
-
-  function switchMode(m: NoteMode) {
-    setMode(m);
-    // Adjust checkDone length to match items
-    setCheckDone(prev => {
-      const arr = [...prev];
-      while (arr.length < items.length) arr.push(false);
-      return arr.slice(0, items.length);
-    });
+  async function rotate(deg: 90 | -90) {
+    setBusy(true);
+    try {
+      const result = await ImageManipulator.manipulateAsync(
+        uri, [{ rotate: deg }], { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      onUpdateImage(currentIdx, result.uri);
+    } finally { setBusy(false); }
   }
 
-  function buildBody(): string {
-    if (mode === "bullets") return items.map(t => t.trim() ? `- ${t}` : "").filter(Boolean).join("\n");
-    if (mode === "checklist") return items.map((t, i) => t.trim() ? `${checkDone[i] ? "[x]" : "[ ]"} ${t}` : "").filter(Boolean).join("\n");
-    return items.join("\n");
+  async function flip(type: "horizontal" | "vertical") {
+    setBusy(true);
+    try {
+      const result = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ flip: type === "horizontal" ? ImageManipulator.FlipType.Horizontal : ImageManipulator.FlipType.Vertical }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      onUpdateImage(currentIdx, result.uri);
+    } finally { setBusy(false); }
   }
 
-  function updateItem(idx: number, val: string) {
-    setItems(prev => { const a = [...prev]; a[idx] = val; return a; });
+  async function download() {
+    const { status } = await MediaLibrary.requestPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Allow media library access to save photos.");
+      return;
+    }
+    await MediaLibrary.saveToLibraryAsync(uri);
+    Alert.alert("Saved", "Photo saved to your camera roll.");
   }
-  function addItem() {
-    setItems(prev => [...prev, ""]);
-    setCheckDone(prev => [...prev, false]);
-  }
-  function removeItem(idx: number) {
-    if (items.length === 1) { setItems([""]); setCheckDone([false]); return; }
-    setItems(prev => prev.filter((_,i) => i !== idx));
-    setCheckDone(prev => prev.filter((_,i) => i !== idx));
-  }
-  function toggleDone(idx: number) {
-    setCheckDone(prev => { const a = [...prev]; a[idx] = !a[idx]; return a; });
+
+  function deletePhoto() {
+    Alert.alert("Remove photo?", "", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => {
+        const newLen = images.length - 1;
+        onDeleteImage(currentIdx);
+        if (newLen === 0) { onClose(); return; }
+        setCurrentIdx(prev => Math.min(prev, newLen - 1));
+      }},
+    ]);
   }
 
   return (
-    <View style={{ flex:1, backgroundColor: color, paddingTop: 52 }}>
-      {/* Header */}
-      <View style={{ flexDirection:"row", justifyContent:"space-between", alignItems:"center", paddingHorizontal: 20, marginBottom: 14 }}>
+    <View style={{ flex: 1, backgroundColor: "#000" }}>
+      <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between",
+        paddingTop: 54, paddingHorizontal: 16, paddingBottom: 12 }}>
         <Pressable onPress={onClose} hitSlop={16}>
-          <Text style={{ color: accent, fontSize: 16, fontWeight: "700" }}>← Back</Text>
+          <Ionicons name="close" size={28} color="#fff" />
         </Pressable>
-        <View style={{ flexDirection:"row", gap: 9 }}>
-          {NOTE_COLORS.map((c, i) => (
-            <Pressable key={c} onPress={() => setColor(c)}
-              style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: NOTE_ACCENT[i],
-                borderWidth: color === c ? 3 : 0, borderColor: "#fff" }}/>
-          ))}
-        </View>
-        <Pressable onPress={() => { const b = buildBody(); if (title.trim() || b.trim()) onSave(title.trim(), b, color); onClose(); }}>
-          <Text style={{ color: accent, fontSize: 16, fontWeight: "900" }}>Save</Text>
+        {images.length > 1 && (
+          <Text style={{ color:"#aaa", fontWeight:"700" }}>{currentIdx + 1} / {images.length}</Text>
+        )}
+        <Pressable onPress={deletePhoto} hitSlop={16}>
+          <Ionicons name="trash-outline" size={24} color="#ef4444" />
         </Pressable>
       </View>
 
-      {/* Mode switcher */}
-      <View style={{ flexDirection:"row", gap: 8, paddingHorizontal: 20, marginBottom: 14 }}>
-        {([ ["text","¶ Text"], ["bullets","• Bullets"], ["checklist","☑ Checklist"] ] as [NoteMode,string][]).map(([m, label]) => (
-          <Pressable key={m} onPress={() => switchMode(m)} style={{
-            paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
-            backgroundColor: mode === m ? accent+"55" : "rgba(255,255,255,0.08)",
-            borderWidth: 1.5, borderColor: mode === m ? accent : "rgba(255,255,255,0.15)",
-          }}>
-            <Text style={{ color: mode === m ? "#fff" : "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "800" }}>{label}</Text>
+      <View style={{ flex: 1, alignItems:"center", justifyContent:"center" }}>
+        <Image source={{ uri }} style={{ width:"100%", height:"100%" }} resizeMode="contain" />
+      </View>
+
+      {images.length > 1 && currentIdx > 0 && (
+        <Pressable onPress={() => setCurrentIdx(i => i - 1)}
+          style={{ position:"absolute", left:12, top:"50%", backgroundColor:"rgba(0,0,0,0.55)", borderRadius:22, padding:8 }}>
+          <Ionicons name="chevron-back" size={28} color="#fff" />
+        </Pressable>
+      )}
+      {images.length > 1 && currentIdx < images.length - 1 && (
+        <Pressable onPress={() => setCurrentIdx(i => i + 1)}
+          style={{ position:"absolute", right:12, top:"50%", backgroundColor:"rgba(0,0,0,0.55)", borderRadius:22, padding:8 }}>
+          <Ionicons name="chevron-forward" size={28} color="#fff" />
+        </Pressable>
+      )}
+
+      <View style={{ flexDirection:"row", justifyContent:"space-around", alignItems:"center",
+        backgroundColor:"rgba(0,0,0,0.75)", paddingVertical:16, paddingBottom:36 }}>
+        {[
+          { label:"Rotate L", icon:"refresh-outline" as const, flip: false, onPress: () => rotate(-90), flipX: true },
+          { label:"Rotate R", icon:"refresh-outline" as const, flip: false, onPress: () => rotate(90), flipX: false },
+          { label:"Flip H", icon:"swap-horizontal-outline" as const, flip: false, onPress: () => flip("horizontal"), flipX: false },
+          { label:"Flip V", icon:"swap-vertical-outline" as const, flip: false, onPress: () => flip("vertical"), flipX: false },
+          { label:"Save", icon:"download-outline" as const, flip: false, onPress: download, flipX: false },
+        ].map(({ label, icon, onPress, flipX }) => (
+          <Pressable key={label} onPress={onPress} disabled={busy && label !== "Save"}
+            style={{ alignItems:"center", gap:5 }}>
+            <Ionicons name={icon} size={26}
+              color={busy && label !== "Save" ? "#444" : "#fff"}
+              style={flipX ? { transform:[{ scaleX:-1 }] } : undefined} />
+            <Text style={{ color: busy && label !== "Save" ? "#444" : "#888", fontSize:10 }}>{label}</Text>
           </Pressable>
         ))}
       </View>
-
-      {/* Title */}
-      <TextInput value={title} onChangeText={setTitle} placeholder="Title..."
-        placeholderTextColor="rgba(255,255,255,0.3)"
-        style={{ color:"#fff", fontSize: 22, fontWeight: "800", paddingHorizontal: 20, marginBottom: 8, padding: 0 }}/>
-      <View style={{ height: 1, backgroundColor:"rgba(255,255,255,0.12)", marginHorizontal: 20, marginBottom: 14 }}/>
-
-      {/* Content */}
-      <ScrollView style={{ flex:1, paddingHorizontal: 20 }} keyboardShouldPersistTaps="handled">
-        {items.map((item, idx) => (
-          <View key={idx} style={{ flexDirection:"row", alignItems:"center", gap: 10, marginBottom: 10 }}>
-            {/* Left indicator */}
-            {mode === "checklist" && (
-              <Pressable onPress={() => toggleDone(idx)}
-                style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 2,
-                  borderColor: checkDone[idx] ? accent : "rgba(255,255,255,0.4)",
-                  backgroundColor: checkDone[idx] ? accent+"44" : "transparent",
-                  alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-                {checkDone[idx] && <Text style={{ color: accent, fontSize: 13, fontWeight: "900" }}>✓</Text>}
-              </Pressable>
-            )}
-            {mode === "bullets" && (
-              <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: accent, flexShrink:0, marginTop:2 }}/>
-            )}
-
-            {/* Text input */}
-            <TextInput
-              value={item}
-              onChangeText={v => updateItem(idx, v)}
-              placeholder={idx === 0 && items.every(i => !i.trim()) ? (mode === "checklist" ? "Add your first item…" : mode === "bullets" ? "First item…" : "Start writing…") : ""}
-              placeholderTextColor="rgba(255,255,255,0.2)"
-              multiline={mode === "text"}
-              returnKeyType={mode === "text" ? "default" : "next"}
-              onSubmitEditing={mode !== "text" ? () => { addItem(); } : undefined}
-              blurOnSubmit={false}
-              onKeyPress={({ nativeEvent }) => {
-                if (nativeEvent.key === "Backspace" && !items[idx] && items.length > 1) {
-                  removeItem(Math.max(0, idx - 1));
-                }
-              }}
-              style={{
-                color: checkDone[idx] ? "rgba(255,255,255,0.38)" : "rgba(255,255,255,0.92)",
-                fontSize: 15, lineHeight: 22, flex:1, padding: 0,
-                textDecorationLine: checkDone[idx] ? "line-through" : "none",
-              }}/>
-
-          </View>
-        ))}
-
-
-        <View style={{ height: 40 }}/>
-      </ScrollView>
-
-      {/* Delete */}
-      {onDelete && (
-        <Pressable onPress={() => Alert.alert("Delete note?","", [
-          { text:"Cancel", style:"cancel" },
-          { text:"Delete", style:"destructive", onPress: () => { onDelete(); onClose(); } },
-        ])} style={{ paddingVertical: 14, alignItems:"center" }}>
-          <Text style={{ color:"rgba(255,80,80,0.85)", fontWeight:"700" }}>🗑 Delete note</Text>
-        </Pressable>
-      )}
     </View>
   );
 }
 
-// ── Due Picker ────────────────────────────────────────────────────────────────
+// ── Note Editor ───────────────────────────────────────────────────────────────
+type NoteLineKind = "text" | "bullet" | "check";
+type NoteLine = { id: number; kind: NoteLineKind; text: string; done: boolean };
+function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
+  note?: Note; onSave: (t: string, b: string, c: string, images: string[]) => void;
+  onDelete?: () => void; onClose: () => void;
+}) {
+  const theme = useSystemTheme();
+  const [title, setTitle] = useState(note?.title ?? "");
+  const [color, setColor] = useState(note?.color ?? "#ffffff");
+  const [images, setImages] = useState<ImgItem[]>(() =>
+    (note?.images ?? []).map((uri, i) => ({ id: Date.now() + i, uri }))
+  );
+  const [viewingPhotoIdx, setViewingPhotoIdx] = useState<number | null>(null);
+  const accent = NOTE_ACCENT[NOTE_COLORS.indexOf(color)] ?? "#2563eb";
+  const adaptiveDefault = color === "#ffffff";
+  const appIsLight = (theme.mode as string) === "light";
+  const pageBg = adaptiveDefault ? (appIsLight ? "#ffffff" : theme.bg) : color;
+  const toolbarBg = adaptiveDefault ? (appIsLight ? "#ffffff" : theme.panelStrong) : color;
+  const lightSurface = adaptiveDefault ? appIsLight : color === "#ffffff";
+  const pageText = lightSurface ? "#111827" : theme.text;
+  const pageMuted = lightSurface ? "#9ca3af" : theme.textDim;
+  const pageLine = lightSurface ? "#e5e7eb" : theme.borderSoft;
+  const inputRefs = useRef<any[]>([]);
+  const [activeLine, setActiveLine] = useState(0);
+
+  async function pickImage() {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Allow photo access to add images to notes.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+      allowsMultipleSelection: true,
+    });
+    if (!result.canceled) {
+      setImages(prev => [...prev, ...result.assets.map((a, i) => ({ id: Date.now() + i + Math.random(), uri: a.uri }))]);
+    }
+  }
+
+  async function takePhoto() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Allow camera access to take photos for notes.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    if (!result.canceled) {
+      setImages(prev => [...prev, { id: Date.now(), uri: result.assets[0].uri }]);
+    }
+  }
+
+  function removeImageById(id: number) {
+    setImages(prev => prev.filter(img => img.id !== id));
+  }
+
+  function updateImage(idx: number, newUri: string) {
+    setImages(prev => prev.map((img, i) => i === idx ? { ...img, uri: newUri } : img));
+  }
+
+  function deleteImageAtIdx(idx: number) {
+    setImages(prev => prev.filter((_, i) => i !== idx));
+  }
+
+  function parseLines(body: string): NoteLine[] {
+    const source = body ? body.split("\n") : [""];
+    return source.map((raw, index) => {
+      const done = raw.startsWith("[x] ");
+      const check = done || raw.startsWith("[ ] ");
+      const bullet = raw.startsWith("- ");
+      return {
+        id: Date.now() + index,
+        kind: check ? "check" : bullet ? "bullet" : "text",
+        done,
+        text: raw.replace(/^\[[ x]\] |^- /, ""),
+      };
+    });
+  }
+
+  const [lines, setLines] = useState<NoteLine[]>(() => parseLines(note?.body ?? ""));
+
+  function buildBody() {
+    return lines
+      .map((line) => {
+        if (!line.text.trim()) return "";
+        if (line.kind === "bullet") return `- ${line.text}`;
+        if (line.kind === "check") return `${line.done ? "[x]" : "[ ]"} ${line.text}`;
+        return line.text;
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  function updateLine(idx: number, text: string) {
+    setLines(prev => prev.map((line, i) => i === idx ? { ...line, text } : line));
+  }
+
+  function handleLineTextChange(idx: number, value: string) {
+    if (!value.includes("\n")) {
+      updateLine(idx, value);
+      return;
+    }
+    const parts = value.split(/\r?\n/);
+    setLines(prev => {
+      const current = prev[idx];
+      const created = parts.slice(1).map((text, offset) => ({
+        id: Date.now() + offset,
+        kind: current?.kind ?? "text",
+        done: false,
+        text,
+      }));
+      const next = prev.map((line, i) => i === idx ? { ...line, text: parts[0] } : line);
+      next.splice(idx + 1, 0, ...created);
+      setTimeout(() => inputRefs.current[idx + 1]?.focus?.(), 40);
+      setActiveLine(idx + 1);
+      return next;
+    });
+  }
+
+  function setLineKind(kind: NoteLineKind) {
+    setLines(prev => prev.map((line, i) => {
+      if (i !== activeLine) return line;
+      const nextKind: NoteLineKind = line.kind === kind ? "text" : kind;
+      return { ...line, kind: nextKind, done: nextKind === "check" ? line.done : false };
+    }));
+  }
+
+  function removeLine(idx: number) {
+    if (lines.length === 1) {
+      setLines([{ id: Date.now(), kind: "text", text: "", done: false }]);
+      return;
+    }
+    const focusIdx = Math.max(0, idx - 1);
+    setLines(prev => prev.filter((_, i) => i !== idx));
+    setActiveLine(focusIdx);
+    setTimeout(() => inputRefs.current[focusIdx]?.focus?.(), 40);
+  }
+
+  function toggleDone(idx: number) {
+    setLines(prev => prev.map((line, i) => i === idx ? { ...line, done: !line.done } : line));
+  }
+
+  function saveAndClose() {
+    const body = buildBody();
+    const uris = images.map(img => img.uri);
+    if (title.trim() || body.trim() || uris.length > 0) onSave(title.trim(), body, color, uris);
+    onClose();
+  }
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex:1, backgroundColor: pageBg }}>
+      <View style={{ flex:1, paddingTop: 52 }}>
+        <View style={{ flexDirection:"row", alignItems:"center", paddingHorizontal: 16, marginBottom: 12 }}>
+          <Pressable onPress={onClose} hitSlop={16}>
+            <Ionicons name="chevron-back" size={28} color={pageText}/>
+          </Pressable>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="Title"
+            placeholderTextColor={pageMuted}
+            style={{ color:pageText, fontSize:25, fontWeight:"800", flex:1, paddingHorizontal:10, paddingVertical:0 }}
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}
+            style={{ maxWidth: 140, marginRight: 8 }}
+            contentContainerStyle={{ flexDirection:"row", alignItems:"center", gap:6 }}>
+            {NOTE_COLORS.map((c) => {
+              const isLight = ["#ffffff","#fef9c3","#dbeafe","#dcfce7","#fce7f3","#ede9fe","#ffedd5"].includes(c);
+              const swatchBg = c === "#ffffff" && !appIsLight ? theme.panelStrong : c;
+              const swatchBorder = color === c ? accent : isLight ? (appIsLight ? "#d1d5db" : theme.borderStrong) : "transparent";
+              return (
+                <Pressable key={c} onPress={() => setColor(c)}
+                  style={{ width:22, height:22, borderRadius:11, backgroundColor:swatchBg,
+                    borderWidth:color === c ? 2.5 : 1, borderColor:swatchBorder }}/>
+              );
+            })}
+          </ScrollView>
+          <Pressable onPress={saveAndClose} hitSlop={12}>
+            <Text style={{ color: accent, fontSize: 16, fontWeight: "900" }}>Save</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ height:1, backgroundColor:pageLine, marginBottom:16 }}/>
+
+        <ScrollView style={{ flex:1, paddingHorizontal:20 }} keyboardShouldPersistTaps="handled">
+          {lines.map((line, idx) => (
+            <View key={line.id} style={{ flexDirection:"row", alignItems:"flex-start", gap:10, marginBottom:10 }}>
+              {line.kind === "check" && (
+                <Pressable onPress={() => toggleDone(idx)}
+                  style={{ width:22, height:22, borderRadius:5, borderWidth:2, borderColor:line.done ? accent : pageMuted,
+                    backgroundColor:line.done ? accent+"22" : "transparent", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  {line.done && <Ionicons name="checkmark" size={15} color={accent}/>}
+                </Pressable>
+              )}
+              {line.kind === "bullet" && (
+                <View style={{ width:7, height:7, borderRadius:3.5, backgroundColor:accent, flexShrink:0, marginTop:9 }}/>
+              )}
+              {line.kind === "text" && <View style={{ width:22 }}/>}
+
+              <TextInput
+                ref={r => { inputRefs.current[idx] = r; }}
+                value={line.text}
+                onFocus={() => setActiveLine(idx)}
+                onChangeText={v => handleLineTextChange(idx, v)}
+                placeholder={idx === 0 && lines.every(i => !i.text.trim()) ? "Start writing..." : ""}
+                placeholderTextColor={pageMuted}
+                multiline
+                blurOnSubmit={false}
+                onKeyPress={({ nativeEvent }) => {
+                  if (nativeEvent.key === "Backspace" && !lines[idx]?.text && lines.length > 1) removeLine(idx);
+                }}
+                style={{ color:line.done ? pageMuted : pageText, fontSize:15, lineHeight:22, flex:1, padding:0,
+                  textDecorationLine:line.done ? "line-through" : "none" }}
+              />
+            </View>
+          ))}
+          {images.length > 0 && (
+            <View style={{ marginBottom: 16 }}>
+              <DraggableFlatList
+                horizontal
+                data={images}
+                keyExtractor={item => String(item.id)}
+                onDragEnd={({ data }) => setImages(data)}
+                showsHorizontalScrollIndicator={false}
+                renderItem={({ item, drag, isActive, getIndex }) => (
+                  <Pressable
+                    onPress={() => setViewingPhotoIdx(getIndex() ?? 0)}
+                    onLongPress={drag}
+                    delayLongPress={180}
+                    style={{ marginRight: 10,
+                      transform:[{ scale: isActive ? 1.06 : 1 }], opacity: isActive ? 0.85 : 1 }}>
+                    <Image source={{ uri: item.uri }}
+                      style={{ width:90, height:90, borderRadius:10 }} resizeMode="cover" />
+                  </Pressable>
+                )}
+              />
+            </View>
+          )}
+          <View style={{ height:48 }}/>
+        </ScrollView>
+
+        <View style={{ borderTopWidth:1, borderTopColor:pageLine, backgroundColor:toolbarBg, paddingHorizontal:16, paddingVertical:10 }}>
+          <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between" }}>
+            <View style={{ flexDirection:"row", alignItems:"center", gap:12 }}>
+              <Pressable onPress={() => setLineKind("check")} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "check" ? accent+"18" : "transparent" }}>
+                <Ionicons name="checkbox-outline" size={24} color={lines[activeLine]?.kind === "check" ? accent : pageText}/>
+              </Pressable>
+              <Pressable onPress={() => setLineKind("bullet")} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "bullet" ? accent+"18" : "transparent" }}>
+                <Ionicons name="list-outline" size={25} color={lines[activeLine]?.kind === "bullet" ? accent : pageText}/>
+              </Pressable>
+              <Pressable onPress={takePhoto} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
+                <Ionicons name="camera-outline" size={24} color={pageText}/>
+              </Pressable>
+              <Pressable onPress={pickImage} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
+                <Ionicons name="image-outline" size={24} color={pageText}/>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        {onDelete && (
+          <Pressable onPress={() => Alert.alert("Delete note?","", [
+            { text:"Cancel", style:"cancel" },
+            { text:"Delete", style:"destructive", onPress: () => { onDelete(); onClose(); } },
+          ])} style={{ paddingVertical:12, alignItems:"center" }}>
+            <Text style={{ color:"#ef4444", fontWeight:"700" }}>Delete note</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <Modal visible={viewingPhotoIdx !== null} animationType="fade" statusBarTranslucent onRequestClose={() => setViewingPhotoIdx(null)}>
+        {viewingPhotoIdx !== null && (
+          <PhotoViewer
+            images={images.map(img => img.uri)}
+            startIndex={viewingPhotoIdx}
+            onClose={() => setViewingPhotoIdx(null)}
+            onUpdateImage={updateImage}
+            onDeleteImage={deleteImageAtIdx}
+          />
+        )}
+      </Modal>
+    </KeyboardAvoidingView>
+  );
+}
+
 function DuePicker({ initial, onSave, onCancel }: {
   initial?: number | null; onSave: (ts: number|null) => void; onCancel: () => void;
 }) {
@@ -397,7 +686,7 @@ function DuePicker({ initial, onSave, onCancel }: {
     const t = new Date(); t.setHours(0,0,0,0);
     return Math.round((d.getTime()-t.getTime())/86400000);
   });
-  const DAYS = [["Today",0],["Tomorrow",1],["In 2 days",2],["In 3 days",3],["Next week",7]] as [string,number][];
+  const DAYS = [["Today",0],["In 2 days",2],["In 3 days",3],["Next week",7]] as [string,number][];
   function buildTs() { const d = new Date(); d.setDate(d.getDate()+off); d.setHours(hour,min,0,0); return d.getTime(); }
   return (
     <View style={{ backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 48, borderTopWidth: 1, borderColor: theme.borderStrong }}>
@@ -456,23 +745,18 @@ export default function MissionsScreen() {
   const updateMission: (id:number,t:string)=>void = store.updateMission;
   const deleteMission: (id:number)=>void = store.deleteMission;
   const toggleMission: (id:number)=>void = store.toggleMission;
-  const moveMission: (id:number,s:MissionSection)=>void = store.moveMission;
   const rolloverMissionSections: ()=>void = store.rolloverMissionSections;
-  const setMissionsOrder = store.setMissionsOrder ?? ((_m: any[]) => {});
   const setMissionDue = store.setMissionDue ?? ((_id:number,_ts:number|null)=>{});
-  const addNote       = store.addNote       ?? ((_t:string,_b:string,_c:string)=>{});
-  const updateNote    = store.updateNote    ?? ((_id:number,_t:string,_b:string)=>{});
+  const addNote       = store.addNote       ?? ((_t:string,_b:string,_c:string,_d?:string,_imgs?:string[])=>{});
+  const updateNote    = store.updateNote    ?? ((_id:number,_t:string,_b:string,_c?:string,_d?:string,_imgs?:string[])=>{});
   const deleteNote    = store.deleteNote    ?? ((_id:number)=>{});
 
   const [selectedDay, setSelectedDay] = useState(() => new Date());
   const [showDuePicker, setShowDuePicker] = useState<number|null>(null);
   const [showNoteId, setShowNoteId]       = useState<number|"new"|null>(null);
-  const [showNotes, setShowNotes]         = useState(false);
   const [selectedIds, setSelectedIds]     = useState<Set<number>>(new Set());
   const [selectMode, setSelectMode]       = useState(false);
-  const [tmrwDraft, setTmrwDraft]         = useState("");
-
-  // Drag handled by DraggableFlatList
+  const [draggingSection, setDraggingSection] = useState<MissionSection | null>(null);
 
 
 
@@ -498,11 +782,16 @@ export default function MissionsScreen() {
       ]).start(() => setShowAuraToast(false));
     }
     prevAura.current = auraLevel;
-  }, [auraLevel]);
+  }, [auraLevel, toastFade, toastSlide]);
 
   // Select helpers
   function toggleSelect(id:number) {
-    setSelectedIds(prev => { const s = new Set(prev); s.has(id)?s.delete(id):s.add(id); return s; });
+    setSelectedIds(prev => {
+      const s = new Set(prev);
+      if (s.has(id)) s.delete(id);
+      else s.add(id);
+      return s;
+    });
   }
   function exitSelect() { setSelectMode(false); setSelectedIds(new Set()); }
   function deleteSelected() {
@@ -518,28 +807,26 @@ export default function MissionsScreen() {
     const mark = (d: Date) => markedDates.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
     if (m.dueAt) mark(new Date(m.dueAt));
     if (m.section === "today")    { mark(new Date()); }
-    if (m.section === "tomorrow") { const t = new Date(); t.setDate(t.getDate()+1); mark(t); }
+  });
+  notes.forEach((note) => {
+    const sourceDate = note.dateKey ? new Date(`${note.dateKey}T00:00:00`) : new Date(note.createdAt);
+    markedDates.add(`${sourceDate.getFullYear()}-${sourceDate.getMonth()}-${sourceDate.getDate()}`);
   });
 
   const today    = new Date(); today.setHours(0,0,0,0);
-  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
   const selNorm  = new Date(selectedDay); selNorm.setHours(0,0,0,0);
+  const selectedDayKey = dayKey(selectedDay);
   const daySection: MissionSection|null =
-    selNorm.getTime() === today.getTime() ? "today" :
-    selNorm.getTime() === tomorrow.getTime() ? "tomorrow" : null;
+    selNorm.getTime() === today.getTime() ? "today" : null;
 
   // Day panel missions
   const dayMissions = missions.filter(m => {
     if (m.dueAt && sameDay(new Date(m.dueAt), selectedDay)) return true;
     if (daySection === "today"    && m.section === "today"    && !m.dueAt) return true;
-    if (daySection === "tomorrow" && m.section === "tomorrow" && !m.dueAt) return true;
     return false;
   });
 
-  const todayExtra   = missions.filter(m => m.section==="today"    && !m.dueAt && !sameDay(selectedDay, new Date()));
-  const tmrwMissions = missions.filter(m => m.section==="tomorrow" && !m.dueAt);
-  const upcoming     = missions.filter(m => m.dueAt && !sameDay(new Date(m.dueAt), selectedDay)).sort((a,b)=>(a.dueAt??0)-(b.dueAt??0));
-  const unscheduled  = missions.filter(m => m.section==="planned" && !m.dueAt);
+  const unscheduled  = missions.filter(m => (m.section==="planned" || m.section==="tomorrow") && !m.dueAt);
 
   async function handleSetDue(id:number, ts:number|null) {
     const m = missions.find(x=>x.id===id);
@@ -569,18 +856,20 @@ export default function MissionsScreen() {
   function shareProgress() {
     const t = missions.filter(m=>m.section==="today");
     Share.share({ message: [
-      "📋 ARISE — My Progress",
+      "ARISE — My Progress",
       "\nToday's Tasks:",
       t.map(m=>`${m.done?"✓":"○"} ${m.title}`).join("\n")||"None",
-      "\n⚡ Challenges:",
+      "\nChallenges:",
       dailyChallenges.map(c=>`${c.done?"✓":"○"} ${c.title}`).join("\n")||"None",
-      "\n🎯 Life Goals:",
+      "\nLife Goals:",
       goals.filter(g=>!g.terminatedAt).map(g=>`• ${g.title}`).join("\n")||"None",
       "\nShared from ARISE",
     ].join("\n") });
   }
 
-  const sortedNotes = [...(notes??[])].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  const dayNotes = [...(notes ?? [])]
+    .filter((note) => (note.dateKey ?? dayKey(new Date(note.createdAt))) === selectedDayKey)
+    .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0) || b.updatedAt - a.updatedAt);
   // Reset visible IDs each render — TaskRowProps will re-populate
   function taskProps(m: Mission) {
     return {
@@ -588,7 +877,6 @@ export default function MissionsScreen() {
       onToggle: () => toggleMission(m.id),
       onEdit:   (t: string) => updateMission(m.id, t),
       onSetDue: () => setShowDuePicker(m.id),
-      onMove:   (sec: MissionSection) => moveMission(m.id, sec),
       onDelete: () => Alert.alert("Delete task?","", [
         {text:"Cancel",style:"cancel"},
         {text:"Delete",style:"destructive",onPress:()=>deleteMission(m.id)},
@@ -599,10 +887,108 @@ export default function MissionsScreen() {
     };
   }
 
-  // Reorder handler for DraggableFlatList
-  function handleReorder(section: MissionSection, data: Mission[]) {
-    const others = missions.filter(m => m.section !== section || m.dueAt);
-    if (store.setMissionsOrder) store.setMissionsOrder([...data, ...others]);
+  type TaskBoardItem =
+    | { kind: "section"; id: string; bucket: "day" | "planned" }
+    | { kind: "input"; id: string; bucket: "day" | "planned" }
+    | { kind: "empty"; id: string; bucket: "day" | "planned" }
+    | { kind: "task"; id: string; bucket: "day" | "planned"; mission: Mission };
+
+  const taskBoardData: TaskBoardItem[] = [
+    { kind: "section", id: "day-section", bucket: "day" },
+    { kind: "input", id: "day-input", bucket: "day" },
+    ...dayMissions.map((mission) => ({ kind: "task" as const, id: `task-${mission.id}`, bucket: "day" as const, mission })),
+    ...(dayMissions.length === 0 && !dayDraft ? [{ kind: "empty" as const, id: "day-empty", bucket: "day" as const }] : []),
+    { kind: "section", id: "planned-section", bucket: "planned" },
+    { kind: "input", id: "planned-input", bucket: "planned" },
+    ...unscheduled.map((mission) => ({ kind: "task" as const, id: `task-${mission.id}`, bucket: "planned" as const, mission })),
+  ];
+
+  function dueForSelectedDay() {
+    if (daySection) return null;
+    const d = new Date(selectedDay);
+    d.setHours(9,0,0,0);
+    return d.getTime();
+  }
+
+  function handleTaskBoardDrop(data: TaskBoardItem[]) {
+    const movedIds = new Set<number>();
+    const ordered: Mission[] = [];
+    let bucket: "day" | "planned" = "day";
+    const selectedDueAt = dueForSelectedDay();
+
+    data.forEach((item) => {
+      if (item.kind === "section") {
+        bucket = item.bucket;
+        return;
+      }
+      if (item.kind !== "task") return;
+      movedIds.add(item.mission.id);
+      if (bucket === "planned") {
+        ordered.push({ ...item.mission, section: "planned", dueAt: null, done: false, completedAt: null });
+        return;
+      }
+      ordered.push({
+        ...item.mission,
+        section: daySection ?? "planned",
+        dueAt: selectedDueAt,
+      });
+    });
+
+    const others = missions.filter((mission) => !movedIds.has(mission.id));
+    store.setMissionsOrder([...ordered, ...others]);
+    setDraggingSection(null);
+  }
+
+  function renderTaskBoardItem({ item, drag, isActive }: any) {
+    if (item.kind === "section") {
+      const isDay = item.bucket === "day";
+      const count = isDay ? dayMissions.length : unscheduled.length;
+      return (
+        <View style={[s.sectionHeaderRow, !isDay && s.boardDivider]}>
+          <View>
+            <Text style={isDay ? s.dayTitle : s.sectionLabel}>{isDay ? fmt(selectedDay).toUpperCase() : "Unscheduled"}</Text>
+            <Text style={s.sectionMeta}>{isDay ? `${count} task${count === 1 ? "" : "s"} for this day` : draggingSection ? "Drop below this line to unschedule" : "No date attached"}</Text>
+          </View>
+          <View style={[s.countBadge, isDay && daySection && s.todayBadge]}>
+            <Text style={[s.countBadgeText, isDay && daySection && s.todayBadgeText]}>{isDay && daySection ? "Today" : count}</Text>
+          </View>
+        </View>
+      );
+    }
+
+    if (item.kind === "input") {
+      const isDay = item.bucket === "day";
+      return (
+        <TextInput
+          value={isDay ? dayDraft : inboxDraft}
+          onChangeText={isDay ? setDayDraft : setInboxDraft}
+          placeholder={isDay ? "New task..." : "New unscheduled task..."}
+          placeholderTextColor={theme.textDim}
+          style={s.inlineInput}
+          onSubmitEditing={isDay ? addDay : addInbox}
+          returnKeyType="done"
+          blurOnSubmit={false}
+        />
+      );
+    }
+
+    if (item.kind === "empty") {
+      return (
+        <Text style={{color:theme.textDim,fontSize:13,textAlign:"center",paddingVertical:6}}>
+          No tasks for this day
+        </Text>
+      );
+    }
+
+    const listSection: MissionSection = item.bucket === "day" ? (daySection ?? "planned") : "planned";
+    return (
+      <TaskRow
+        {...taskProps(item.mission)}
+        drag={drag}
+        isActive={isActive}
+        onDragStart={() => setDraggingSection(listSection)}
+      />
+    );
   }
 
 
@@ -613,7 +999,7 @@ export default function MissionsScreen() {
       {showAuraToast && (
         <Animated.View style={[s.auraToast, { opacity:toastFade, transform:[{translateY:toastSlide}],
           backgroundColor: AURA_COLORS[Math.min(auraLevel,5)]+"22", borderColor: AURA_COLORS[Math.min(auraLevel,5)] }]}>
-          <Text style={{fontSize:20}}>✨</Text>
+          <Ionicons name="sparkles-outline" size={20} color={AURA_COLORS[Math.min(auraLevel,5)]}/>
           <View><Text style={{color:AURA_COLORS[Math.min(auraLevel,5)],fontWeight:"900",fontSize:14}}>AURA LEVEL {auraLevel}!</Text>
             <Text style={{color:"#fff",fontSize:12,opacity:0.8}}>{AURA_NAMES[Math.min(auraLevel,5)]} Unlocked</Text></View>
         </Animated.View>
@@ -632,112 +1018,53 @@ export default function MissionsScreen() {
             <Pressable onPress={exitSelect}><Text style={{color:theme.textMuted,fontWeight:"700"}}>✕ Cancel</Text></Pressable>
             <Text style={{color:theme.cyan,fontWeight:"800"}}>{selectedIds.size} selected</Text>
             <Pressable onPress={deleteSelected} style={{backgroundColor:theme.danger,borderRadius:10,paddingHorizontal:14,paddingVertical:7}}>
-              <Text style={{color:"#fff",fontWeight:"900"}}>🗑 Delete</Text>
+              <Text style={{color:"#fff",fontWeight:"900"}}>Delete</Text>
             </Pressable>
           </View>
         )}
 
-        {/* Header */}
-        <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-          <Text style={s.logo}>Tasks</Text>
+        {draggingSection && (
+          <View style={s.dragHint}>
+            <Ionicons name="reorder-three-outline" size={17} color={theme.cyan}/>
+            <Text style={s.dragHintText}>
+              Drag a task above or below the Unscheduled divider to move it between sections.
+            </Text>
+          </View>
+        )}
+
+        <ScreenHeader subtitle="Mission Log" right={
           <Pressable onPress={shareProgress} style={s.shareBtn}>
-            <Text style={{color:theme.cyan,fontWeight:"800",fontSize:13}}>↑ Share</Text>
+            <Text style={{color:theme.glow,fontWeight:"800",fontSize:12}}>↑ Share</Text>
           </Pressable>
-        </View>
+        }/>
 
         <MiniCalendar selected={selectedDay} onSelect={setSelectedDay} markedDates={markedDates}/>
 
-        {/* ── SELECTED DAY PANEL ── */}
         <View style={s.dayPanel}>
-          <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-            <Text style={s.dayTitle}>{fmt(selectedDay).toUpperCase()}</Text>
-            {daySection && <Text style={{color:theme.cyan,fontSize:11,fontWeight:"700"}}>{daySection==="today"?"TODAY":"TOMORROW"}</Text>}
-          </View>
-
-          {/* Add input at TOP */}
-          <TextInput value={dayDraft} onChangeText={setDayDraft}
-            placeholder="New task…" placeholderTextColor={theme.textDim}
-            style={s.inlineInput} onSubmitEditing={addDay} returnKeyType="done" blurOnSubmit={false}/>
           <DraggableFlatList
-            data={dayMissions}
-            keyExtractor={m => String(m.id)}
-            onDragEnd={({ data }) => handleReorder(daySection ?? "today", data)}
-            renderItem={({ item: m, drag, isActive }) => (
-              <TaskRow {...taskProps(m)} showDate drag={drag} isActive={isActive}/>
-            )}
-            scrollEnabled={false}
-          />
-          {dayMissions.length === 0 && !dayDraft && (
-            <Text style={{color:theme.textDim,fontSize:13,textAlign:"center",paddingVertical:6}}>
-              No tasks for this day
-            </Text>
-          )}
-        </View>
-
-        {/* ── TOMORROW (always visible) ── */}
-        <View style={s.section}>
-          <Text style={s.sectionLabel}>🌅 Tomorrow</Text>
-
-          <TextInput value={tmrwDraft} onChangeText={setTmrwDraft}
-            placeholder="New tomorrow task…" placeholderTextColor={theme.textDim}
-            style={s.inlineInput}
-            onSubmitEditing={() => {
-              const text = tmrwDraft.trim();
-              if (!text) return;
-              addMission(text, "tomorrow");
-              setTmrwDraft(""); Keyboard.dismiss();
-            }} returnKeyType="done" blurOnSubmit={false}/>
-          <DraggableFlatList
-            data={tmrwMissions}
-            keyExtractor={m => String(m.id)}
-            onDragEnd={({ data }) => handleReorder("tomorrow", data)}
-            renderItem={({ item: m, drag, isActive }) => (
-              <TaskRow {...taskProps(m)} drag={drag} isActive={isActive}/>
-            )}
+            data={taskBoardData}
+            keyExtractor={item => item.id}
+            onDragEnd={({ data }) => handleTaskBoardDrop(data as TaskBoardItem[])}
+            renderItem={renderTaskBoardItem}
             scrollEnabled={false}
           />
         </View>
 
-        {/* ── UPCOMING SCHEDULED ── */}
-        {upcoming.length > 0 && (
-          <View style={s.section}>
-            <Text style={s.sectionLabel}>📅 Upcoming</Text>
-            {upcoming.slice(0,6).map(m => <TaskRow key={m.id} {...taskProps(m)} showDate drag={()=>{}} isActive={false}/>)}
-          </View>
-        )}
-
-        {/* ── UNSCHEDULED INBOX ── */}
-        <View style={s.section}
-          >
-          <Text style={s.sectionLabel}>📥 Unscheduled</Text>
-
-          <TextInput value={inboxDraft} onChangeText={setInboxDraft}
-            placeholder="New unscheduled task…" placeholderTextColor={theme.textDim}
-            style={s.inlineInput} onSubmitEditing={addInbox} returnKeyType="done" blurOnSubmit={false}/>
-          <DraggableFlatList
-            data={unscheduled}
-            keyExtractor={m => String(m.id)}
-            onDragEnd={({ data }) => handleReorder("planned", data)}
-            renderItem={({ item: m, drag, isActive }) => (
-              <TaskRow {...taskProps(m)} drag={drag} isActive={isActive}/>
-            )}
-            scrollEnabled={false}
-          />
-        </View>
-
-        {/* ── NOTES ── */}
-        <Pressable onPress={()=>setShowNotes(p=>!p)} style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:10,marginBottom:4}}>
-          <Text style={s.sectionLabel}>📝 Notes {sortedNotes.length>0?`(${sortedNotes.length})`:""}</Text>
-          <Text style={{color:theme.cyan,fontSize:14}}>{showNotes?"▲":"▼"}</Text>
-        </Pressable>
-        {showNotes && (
-          <View>
-            <Pressable onPress={()=>setShowNoteId("new")} style={{backgroundColor:theme.blue,borderRadius:12,paddingVertical:11,alignItems:"center",marginBottom:10}}>
-              <Text style={{color:"#fff",fontWeight:"900",fontSize:14}}>+ New Note</Text>
+        <View style={s.sectionCard}>
+          <View style={s.sectionHeaderRow}>
+            <View>
+              <Text style={s.sectionLabel}>Day Notes</Text>
+              <Text style={s.sectionMeta}>{fmt(selectedDay)}</Text>
+            </View>
+            <Pressable onPress={()=>setShowNoteId("new")} style={s.noteAddBtn}>
+              <Ionicons name="add" size={16} color="#fff"/>
+              <Text style={s.noteAddText}>Note</Text>
             </Pressable>
-            {sortedNotes.map(n => <NoteCard key={n.id} note={n as Note} onPress={()=>setShowNoteId(n.id)}/>)}
           </View>
-        )}
+          {dayNotes.length === 0 ? (
+            <Text style={s.emptyNoteText}>No note for this day yet.</Text>
+          ) : dayNotes.map(n => <NoteCard key={n.id} note={n as Note} onPress={()=>setShowNoteId(n.id)}/>)}
+        </View>
 
 
 
@@ -752,9 +1079,9 @@ export default function MissionsScreen() {
 
       <Modal visible={showNoteId!==null} animationType="slide" onRequestClose={()=>setShowNoteId(null)}>
         {showNoteId==="new"
-          ? <NoteEditor onSave={(t,b,c)=>addNote(t,b,c)} onClose={()=>setShowNoteId(null)}/>
+          ? <MixedNoteEditor onSave={(t,b,c,imgs)=>addNote(t,b,c,selectedDayKey,imgs)} onClose={()=>setShowNoteId(null)}/>
           : (() => { const note = notes.find(n=>n.id===showNoteId);
-              return note ? <NoteEditor note={note} onSave={(_t,b,_c)=>updateNote(note.id,note.title,b)}
+              return note ? <MixedNoteEditor note={note} onSave={(t,b,c,imgs)=>updateNote(note.id,t,b,c,note.dateKey ?? selectedDayKey,imgs)}
                 onDelete={()=>deleteNote(note.id)} onClose={()=>setShowNoteId(null)}/> : null; })()}
       </Modal>
     </View>
@@ -764,20 +1091,36 @@ export default function MissionsScreen() {
 const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex:1, backgroundColor: theme.bg },
   scroll: { flex:1 },
-  container: { padding:16, paddingBottom:80 },
-  logo: { fontSize:26, fontWeight:"900", color: theme.text },
-  shareBtn: { paddingHorizontal:12, paddingVertical:7, borderRadius:999, borderWidth:1, borderColor: theme.borderStrong },
-  auraToast: { position:"absolute", top:56, left:16, right:16, zIndex:999, borderRadius:12, borderWidth:1.5,
+  container: { padding:16, paddingBottom:100 },
+  logo: { fontSize:28, fontWeight:"900", color: "#a855f7", letterSpacing: 3,
+    textShadowColor: "rgba(168,85,247,0.5)", textShadowOffset:{width:0,height:0}, textShadowRadius: 10 },
+  shareBtn: { paddingHorizontal:12, paddingVertical:6, borderRadius:6, borderWidth:1, borderColor: "rgba(139,92,246,0.4)", backgroundColor: "rgba(139,92,246,0.08)" },
+  auraToast: { position:"absolute", top:56, left:16, right:16, zIndex:999, borderRadius:8, borderWidth:1,
     paddingHorizontal:16, paddingVertical:10, flexDirection:"row", alignItems:"center", gap:10 },
-  dayPanel: { borderRadius:18, padding:14, marginBottom:10, borderWidth:1.5, borderColor: theme.borderStrong, backgroundColor: theme.panel },
-  dayTitle: { fontSize:12, fontWeight:"900", letterSpacing:1.2, color: theme.cyan },
-  section: { marginBottom:10 },
-  sectionLabel: { fontSize:11, fontWeight:"900", letterSpacing:1.2, textTransform:"uppercase", marginBottom:6, color: theme.cyan },
+  dragHint: { flexDirection:"row", alignItems:"center", gap:8, backgroundColor: theme.chipBg, borderRadius:12, paddingHorizontal:12, paddingVertical:10, marginBottom:10, borderWidth:1, borderColor: theme.chipBorder },
+  dragHintText: { color: theme.textMuted, flex:1, fontSize:11, lineHeight:16, fontWeight:"700" },
+  dayPanel: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1,
+    borderColor: theme.borderStrong,
+    backgroundColor: theme.panelStrong },
+  dayTitle: { fontSize:9, fontWeight:"900", letterSpacing:3, color: "#a855f7", textTransform:"uppercase" },
+  section: { marginBottom:12 },
+  sectionCard: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1, borderColor: theme.borderSoft, backgroundColor: theme.panelSoft },
+  sectionHeaderRow: { flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:10, gap:12 },
+  boardDivider: { marginTop:14, paddingTop:14, borderTopWidth:1, borderTopColor:theme.borderSoft },
+  sectionLabel: { fontSize:9, fontWeight:"900", letterSpacing:2.5, textTransform:"uppercase", color: "#8b7fc7" },
+  sectionMeta: { color: theme.textDim, fontSize:11, marginTop:3 },
+  countBadge: { minWidth:34, height:28, borderRadius:999, paddingHorizontal:10, alignItems:"center", justifyContent:"center", backgroundColor:theme.chipBg, borderWidth:1, borderColor:theme.chipBorder },
+  countBadgeText: { color:theme.textMuted, fontWeight:"900", fontSize:11 },
+  todayBadge: { backgroundColor: theme.blue, borderColor: theme.blue },
+  todayBadgeText: { color:"#fff" },
+  noteAddBtn: { flexDirection:"row", alignItems:"center", gap:4, backgroundColor:theme.blue, borderRadius:999, paddingHorizontal:12, paddingVertical:8 },
+  noteAddText: { color:"#fff", fontWeight:"900", fontSize:12 },
+  emptyNoteText: { color: theme.textDim, fontSize: 13, textAlign: "center", paddingVertical: 10 },
   inlineInput: {
-    borderWidth: 1.5, borderColor: theme.borderSoft, borderRadius: 10,
+    borderWidth: 1, borderColor: theme.borderSoft, borderRadius: 12,
     color: theme.text, fontSize: 14,
     paddingVertical: 10, paddingHorizontal: 14,
-    marginBottom: 8,
+    marginBottom: 10,
     backgroundColor: theme.panelStrong,
   },
 });
