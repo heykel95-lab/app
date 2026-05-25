@@ -3,30 +3,29 @@
  * Full-screen illustrated onboarding — runs once after onboarding completes.
  * - Top 3/4: SVG illustration of the screen being explained with callouts
  * - Bottom 1/4: Short description + chain-of-steps progress logos
- * No restart button in profile — this only shows on first launch.
+ * Can be shown after onboarding or restarted from profile settings.
  */
 import React, {
   createContext, useCallback, useContext, useEffect, useRef, useState,
 } from "react";
 import {
-  Animated, Dimensions, Easing, Pressable, Text, View,
+  Animated, Dimensions, Easing, InteractionManager, Pressable, Text, View,
 } from "react-native";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useGameStore } from "../stores/game-store";
-import { useSystemTheme } from "../hooks/use-system-theme";
 
 const { width: W, height: H } = Dimensions.get("window");
 
 // ── Chain steps shown as progress logos ──────────────────────────────────────
 const CHAIN = [
-  { emoji: "🎯", label: "Focus" },
-  { emoji: "⚡", label: "Challenge" },
-  { emoji: "✓",  label: "Complete" },
-  { emoji: "🏆", label: "Claim XP" },
-  { emoji: "📈", label: "Level Up" },
-  { emoji: "🌟", label: "Aura" },
+  { emoji: "01", label: "Focus" },
+  { emoji: "02", label: "Generate" },
+  { emoji: "03", label: "Claim XP" },
+  { emoji: "04", label: "Tasks" },
+  { emoji: "05", label: "Goals" },
+  { emoji: "06", label: "Avatar" },
 ];
 
 // ── Step definitions ──────────────────────────────────────────────────────────
@@ -35,7 +34,7 @@ type TutStep = {
   title: string;
   desc: string;         // ≤ 2 lines
   chainActive: number;  // which chain step is highlighted (-1 = all dim)
-  screen: "overview" | "challenges" | "generate" | "complete" | "claim" | "tasks" | "goals" | "avatar";
+  screen: "overview" | "challenges" | "generate" | "complete" | "claim" | "tasks" | "notes" | "goals" | "avatar";
   cta: string;
   navigateTo?: string;
 };
@@ -43,78 +42,87 @@ type TutStep = {
 const STEPS: TutStep[] = [
   {
     id: "welcome",
-    title: "The ARISE System",
-    desc: "Every day is a mission. Complete challenges, earn XP, level up for real.",
+    title: "Your Command Center",
+    desc: "ARISE links quests, tasks, date notes, goals, XP, and avatar growth into one daily loop.",
     chainActive: -1,
     screen: "overview",
-    cta: "Begin →",
+    cta: "Begin ->",
   },
   {
     id: "focus",
-    title: "Pick Your Focus",
-    desc: "Choose what you want to master — fitness, discipline, study, or more.",
+    title: "Choose the Direction",
+    desc: "Pick focus areas and styles so generated quests match the kind of day you want.",
     chainActive: 0,
     screen: "challenges",
-    cta: "Next →",
+    cta: "Next ->",
   },
   {
     id: "generate",
-    title: "AI Generates Challenges",
-    desc: "Tap ✨ AI Suggest — the system creates challenges tailored to your focus.",
+    title: "Generate Your Quest Set",
+    desc: "Choose 4 to 6 quests, lock the ones you like, then generate the rest.",
     chainActive: 1,
     screen: "generate",
-    cta: "Next →",
-    navigateTo: "/(tabs)/quests",
+    cta: "Next ->",
+    navigateTo: "/quests",
   },
   {
     id: "complete",
-    title: "Check Off Each Challenge",
-    desc: "Tap the circle to mark done. Complete all challenges before midnight.",
+    title: "Complete the Day",
+    desc: "Check quests off as you finish them. When the set is done, the reward is ready.",
     chainActive: 2,
     screen: "complete",
-    cta: "Next →",
+    cta: "Next ->",
   },
   {
     id: "claim",
-    title: "Claim Your XP Reward",
-    desc: "All done? Tap CLAIM REWARD to collect XP and level up your aura.",
-    chainActive: 3,
+    title: "Claim XP and Stats",
+    desc: "Claiming rewards grows XP, stats, level, class progress, and aura.",
+    chainActive: 2,
     screen: "claim",
-    cta: "Next →",
+    cta: "Next ->",
   },
   {
     id: "tasks",
-    title: "Track Daily Tasks",
-    desc: "Add tasks to Today, Tomorrow, or leave them Unscheduled. Set reminders.",
-    chainActive: 4,
+    title: "Plan With Drag and Drop",
+    desc: "Drag tasks across the Unscheduled divider to plan or unplan them, then reorder inside each area.",
+    chainActive: 3,
     screen: "tasks",
-    cta: "Next →",
-    navigateTo: "/(tabs)/missions",
+    cta: "Next ->",
+    navigateTo: "/missions",
+  },
+  {
+    id: "notes",
+    title: "Write Notes by Date",
+    desc: "Each calendar day has its own notes. Mix plain text, bullets, and checkboxes in one note.",
+    chainActive: 3,
+    screen: "notes",
+    cta: "Next ->",
   },
   {
     id: "goals",
-    title: "Build Life Goals",
-    desc: "Add long-term goals. Every tap fills your Progress Map — one triangle per session.",
+    title: "See Active Goals First",
+    desc: "Running monthly goals appear high on Home with combined progress and nearest deadline.",
     chainActive: 4,
     screen: "goals",
-    cta: "Next →",
-    navigateTo: "/(tabs)/index",
+    cta: "Next ->",
+    navigateTo: "/",
   },
   {
     id: "avatar",
-    title: "Level Up Your Hunter",
-    desc: "XP → levels → Hunter Class. Customize your avatar and grow your aura.",
+    title: "Preview and Modify Avatar",
+    desc: "Tap your avatar to open a preview window, rotate it, then jump into customization.",
     chainActive: 5,
     screen: "avatar",
-    cta: "Got it →",
+    navigateTo: "/profile",
+    cta: "Next ->",
   },
   {
     id: "done",
     title: "The System is Ready",
-    desc: "Your journey starts now. The ARISE system will track everything.",
+    desc: "Use the daily loop: generate quests, drag tasks, write notes, push goals, and claim growth.",
     chainActive: -1,
     screen: "overview",
-    cta: "Enter the System →",
+    cta: "Enter ->",
   },
 ];
 
@@ -127,6 +135,11 @@ const GOLD   = "#fbbf24";
 const DARK   = "#0b1628";
 const PANEL  = "#0f2040";
 const MUTED  = "#4a7a9b";
+
+function normalizeTutorialReturnPath(pathname: string | null | undefined) {
+  if (!pathname || pathname === "/onboarding") return "/";
+  return pathname;
+}
 
 function IllustrationOverview() {
   // The chain process: icons connected by arrows
@@ -159,8 +172,8 @@ function IllustrationOverview() {
 
       {/* Center circle */}
       <Circle cx={cx} cy={H * 0.3} r={36} fill={BLUE} opacity={0.15} stroke={BLUE} strokeWidth={2}/>
-      <SvgText x={cx} y={H * 0.3 - 6} textAnchor="middle" fill="#fff" fontSize={24} fontWeight="900">⚡</SvgText>
-      <SvgText x={cx} y={H * 0.3 + 14} textAnchor="middle" fill={CYAN} fontSize={10} fontWeight="800">DAILY LOOP</SvgText>
+      <SvgText x={cx} y={H * 0.3 + 4} textAnchor="middle" fill="#fff" fontSize={22} fontWeight="900">A</SvgText>
+      <SvgText x={cx} y={H * 0.3 + 24} textAnchor="middle" fill={CYAN} fontSize={10} fontWeight="800">DAILY LOOP</SvgText>
 
       {/* Bottom tagline */}
       <SvgText x={W/2} y={H * 0.58} textAnchor="middle" fill={MUTED} fontSize={11}>Complete the loop every day to grow stronger</SvgText>
@@ -173,7 +186,7 @@ function IllustrationChallenges() {
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>⚡ CHALLENGES</SvgText>
+      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>CHALLENGES</SvgText>
       {/* Focus chips row */}
       {["Discipline","Fitness","Study","Recovery"].map((f, i) => {
         const active = i === 1;
@@ -215,7 +228,7 @@ function IllustrationGenerate() {
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>⚡ CHALLENGES</SvgText>
+      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>CHALLENGES</SvgText>
 
       {/* Count stepper + AI button row */}
       <Rect x={16} y={55} width={120} height={38} rx={12} fill={PANEL} stroke={MUTED} strokeWidth={0.5}/>
@@ -225,7 +238,7 @@ function IllustrationGenerate() {
       {/* AI Suggest button — highlighted with pulse ring */}
       <Circle cx={W - 80} cy={74} r={42} fill={BLUE} opacity={0.12} stroke={CYAN} strokeWidth={1.5} strokeDasharray="4 4"/>
       <Rect x={W - 152} y={54} width={120} height={38} rx={12} fill={BLUE} stroke={CYAN} strokeWidth={2}/>
-      <SvgText x={W - 92} y={78} textAnchor="middle" fill="#fff" fontSize={13} fontWeight="900">✨ AI Suggest</SvgText>
+      <SvgText x={W - 92} y={78} textAnchor="middle" fill="#fff" fontSize={13} fontWeight="900">Generate</SvgText>
 
       {/* Arrow pointing to button */}
       <Path d={`M ${W-92} 100 L ${W-92} 112`} stroke={GOLD} strokeWidth={2} strokeLinecap="round"/>
@@ -253,7 +266,7 @@ function IllustrationComplete() {
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>TODAY'S CHALLENGES</SvgText>
+      <SvgText x={W/2} y={36} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>TODAY{"'"}S CHALLENGES</SvgText>
 
       {[0,1,2,3].map(i => {
         const sy = 55 + i * 50;
@@ -318,7 +331,7 @@ function IllustrationClaim() {
       {/* Claim button — glowing, pulsing */}
       <Rect x={16} y={265} width={W-32} height={52} rx={14} fill={BLUE} stroke={CYAN} strokeWidth={2}/>
       <Circle cx={W/2} cy={291} r={70} fill={BLUE} opacity={0.15}/>
-      <SvgText x={W/2} y={296} textAnchor="middle" fill="#fff" fontSize={16} fontWeight="900">🏆 CLAIM REWARD · +50 XP</SvgText>
+      <SvgText x={W/2} y={296} textAnchor="middle" fill="#fff" fontSize={16} fontWeight="900">CLAIM REWARD · +50 XP</SvgText>
 
       {/* Arrow */}
       <Path d={`M ${W/2} 325 L ${W/2} 337`} stroke={GOLD} strokeWidth={2.5} strokeLinecap="round"/>
@@ -328,151 +341,143 @@ function IllustrationClaim() {
   );
 }
 
-function IllustrationTasks() {
+function IllustrationNotes() {
+  const days = ["10", "11", "12", "13", "14"];
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>📋 TASKS</SvgText>
+      <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>DATE NOTES</SvgText>
 
-      {/* Mini calendar */}
-      <Rect x={16} y={36} width={W-32} height={110} rx={14} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.3}/>
-      <SvgText x={W/2} y={56} textAnchor="middle" fill="#fff" fontSize={12} fontWeight="800">April 2026</SvgText>
-      {["Su","Mo","Tu","We","Th","Fr","Sa"].map((d,i) => (
-        <SvgText key={d} x={28 + i * ((W-44)/7)} y={74} fill={MUTED} fontSize={9} fontWeight="700">{d}</SvgText>
-      ))}
-      {[1,2,3,4,5,6,7,8,9,10,11,12,13,14].map((d,i) => {
-        const row = Math.floor(i/7), col = i%7;
-        const isToday = d === 12, hasDot = [3,7,10].includes(d);
+      <Rect x={16} y={42} width={W-32} height={54} rx={16} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.3}/>
+      {days.map((day, i) => {
+        const x = 44 + i * ((W - 88) / 4);
+        const active = day === "12";
         return (
-          <G key={d}>
-            {isToday && <Circle cx={28 + col*((W-44)/7)} cy={92 + row*20} r={10} fill={BLUE}/>}
-            <SvgText x={28 + col*((W-44)/7)} y={96 + row*20} textAnchor="middle"
-              fill={isToday ? "#fff" : "#ccc"} fontSize={10} fontWeight={isToday?"800":"400"}>{d}</SvgText>
-            {hasDot && !isToday && <Circle cx={28 + col*((W-44)/7)} cy={100 + row*20} r={2.5} fill={CYAN}/>}
+          <G key={day}>
+            <Rect x={x - 18} y={54} width={36} height={30} rx={12} fill={active ? BLUE : "#0a1a30"} stroke={active ? CYAN : MUTED} strokeWidth={1} strokeOpacity={0.55}/>
+            <SvgText x={x} y={74} textAnchor="middle" fill={active ? "#fff" : MUTED} fontSize={12} fontWeight="900">{day}</SvgText>
           </G>
         );
       })}
 
-      {/* Today panel */}
-      <Rect x={16} y={154} width={W-32} height={50} rx={12} fill={PANEL} stroke={CYAN} strokeWidth={1.5}/>
-      <SvgText x={28} y={172} fill={CYAN} fontSize={9} fontWeight="900">SUNDAY, 12 APRIL · TODAY</SvgText>
-      <Rect x={24} y={178} width={W-64} height={20} rx={8} fill="#0a1a30" stroke={MUTED} strokeWidth={0.5}/>
-      <SvgText x={36} y={192} fill={MUTED} fontSize={10}>New task…</SvgText>
-      <SvgText x={W-42} y={178} fill={GOLD} fontSize={9} fontWeight="800">← type here</SvgText>
+      <Rect x={24} y={116} width={W-48} height={204} rx={18} fill="#f8fafc" stroke="#e5e7eb" strokeWidth={1}/>
+      <SvgText x={42} y={148} fill="#111827" fontSize={18} fontWeight="900">Today</SvgText>
+      <SvgText x={42} y={176} fill="#374151" fontSize={12}>Plan gym session</SvgText>
+      <Circle cx={48} cy={202} r={4} fill={BLUE}/>
+      <SvgText x={64} y={206} fill="#374151" fontSize={12}>Buy groceries</SvgText>
+      <Rect x={42} y={226} width={16} height={16} rx={4} fill="none" stroke={BLUE} strokeWidth={2}/>
+      <Path d="M46 234 L50 238 L56 230" fill="none" stroke={BLUE} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/>
+      <SvgText x={64} y={239} fill="#374151" fontSize={12}>Review quests</SvgText>
+      <Line x1={42} y1={268} x2={W-42} y2={268} stroke="#e5e7eb" strokeWidth={1}/>
+      <SvgText x={42} y={292} fill="#6b7280" fontSize={11}>One note can mix text, bullets, and checks.</SvgText>
 
-      {/* Task rows */}
-      {["Prepare presentation", "Call the dentist"].map((t,i) => (
-        <G key={i}>
-          <Rect x={16} y={214+i*42} width={W-32} height={34} rx={9} fill="#0a1a30" stroke={MUTED} strokeWidth={0.5}/>
-          <SvgText x={28} y={214+i*42+8} fill={MUTED} fontSize={13}>≡</SvgText>
-          <Circle cx={50} cy={214+i*42+17} r={9} fill="transparent" stroke={BLUE} strokeWidth={2}/>
-          <SvgText x={68} y={214+i*42+21} fill="#ccc" fontSize={11}>{t}</SvgText>
-          <SvgText x={W-28} y={214+i*42+21} textAnchor="middle" fill={MUTED} fontSize={11}>⏰</SvgText>
-        </G>
-      ))}
+      <Rect x={24} y={330} width={W-48} height={42} rx={16} fill="#ffffff" stroke="#e5e7eb" strokeWidth={1}/>
+      <SvgText x={50} y={356} fill={BLUE} fontSize={14} fontWeight="900">[ ]</SvgText>
+      <SvgText x={94} y={356} fill={BLUE} fontSize={20} fontWeight="900">-</SvgText>
+      <Circle cx={142} cy={350} r={9} fill="#ffffff" stroke="#cbd5e1" strokeWidth={1}/>
+      <Circle cx={174} cy={350} r={9} fill="#fef3c7" stroke="#fbbf24" strokeWidth={1}/>
+      <Circle cx={206} cy={350} r={9} fill="#dbeafe" stroke={BLUE} strokeWidth={1}/>
+      <SvgText x={W-54} y={356} textAnchor="middle" fill={MUTED} fontSize={12} fontWeight="900">Aa</SvgText>
     </Svg>
   );
 }
 
-function IllustrationGoals() {
+function IllustrationTasksModern() {
+  const rows = [
+    { label: "Prepare presentation", section: "today", y: 86 },
+    { label: "Call the dentist", section: "today", y: 132 },
+    { label: "Read finance article", section: "unscheduled", y: 232 },
+    { label: "Clean desk", section: "unscheduled", y: 278 },
+  ];
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>🎯 LIFE GOALS</SvgText>
+      <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>TASK BOARD</SvgText>
 
-      {/* Progress Map triangle */}
-      <Rect x={16} y={38} width={W-32} height={160} rx={14} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.3}/>
-      <SvgText x={30} y={58} fill={CYAN} fontSize={10} fontWeight="900" letterSpacing={1}>PROGRESS MAP · MONTH 1</SvgText>
+      <Rect x={16} y={48} width={W-32} height={154} rx={18} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.35}/>
+      <SvgText x={30} y={72} fill={CYAN} fontSize={11} fontWeight="900">TODAY</SvgText>
+      <Rect x={W-88} y={58} width={58} height={24} rx={12} fill="#0a1a30" stroke={GREEN} strokeWidth={1} strokeOpacity={0.6}/>
+      <SvgText x={W-59} y={75} textAnchor="middle" fill={GREEN} fontSize={9} fontWeight="900">2 TASKS</SvgText>
 
-      {/* Triangle cells */}
-      {(() => {
-        const cells = [];
-        const colors = [CYAN, PURPLE, GREEN, CYAN, PURPLE];
-        let tapIdx = 0;
-        const S = 14, GAP = 4;
-        for (let row = 0; row < 5; row++) {
-          for (let col = 0; col <= row; col++) {
-            const totalW = (row+1)*S + row*GAP;
-            const startX = W/2 - totalW/2;
-            const x = startX + col*(S+GAP);
-            const y = 68 + row*18;
-            const filled = tapIdx < 8;
-            cells.push(
-              <Path key={`${row}-${col}`}
-                d={`M ${x} ${y+S*0.86} L ${x+S/2} ${y} L ${x+S} ${y+S*0.86} Z`}
-                fill={filled ? colors[tapIdx % colors.length] : "transparent"}
-                stroke={filled ? colors[tapIdx % colors.length] : MUTED}
-                strokeWidth={0.8} opacity={filled ? 0.85 : 0.25}/>
-            );
-            tapIdx++;
-          }
-        }
-        return cells;
-      })()}
-      <SvgText x={W/2} y={168} textAnchor="middle" fill={MUTED} fontSize={9}>8/21 cells · tap a goal to fill</SvgText>
+      <Rect x={16} y={214} width={W-32} height={128} rx={18} fill="#0a1a30" stroke={MUTED} strokeWidth={1} strokeOpacity={0.45}/>
+      <Line x1={30} y1={214} x2={W-30} y2={214} stroke={GOLD} strokeWidth={2} strokeDasharray="6 6"/>
+      <SvgText x={30} y={238} fill={GOLD} fontSize={11} fontWeight="900">UNSCHEDULED</SvgText>
 
-      {/* Goal cards */}
-      {[
-        { title: "Run a 5K", pct: 38, color: CYAN },
-        { title: "Learn Spanish", pct: 19, color: PURPLE },
-      ].map((g, i) => (
-        <G key={i}>
-          <Rect x={16} y={210+i*72} width={W-32} height={60} rx={12} fill="#0a1a30" stroke={g.color} strokeWidth={1.5} strokeOpacity={0.5}/>
-          <SvgText x={28} y={233+i*72} fill={g.color} fontSize={13} fontWeight="800">{g.title}</SvgText>
-          <Rect x={24} y={240+i*72} width={W-64} height={6} rx={3} fill={PANEL}/>
-          <Rect x={24} y={240+i*72} width={(W-64)*g.pct/100} height={6} rx={3} fill={g.color}/>
-          <SvgText x={28} y={258+i*72} fill={MUTED} fontSize={9}>{g.pct}% complete · tap to log progress</SvgText>
-        </G>
-      ))}
-
-      {/* + Goal button hint */}
-      <Rect x={W-110} y={210} width={90} height={30} rx={10} fill={BLUE} stroke={CYAN} strokeWidth={1}/>
-      <SvgText x={W-65} y={230} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="900">+ Goal</SvgText>
-      <Path d={`M ${W-65} 245 L ${W-65} 255`} stroke={GOLD} strokeWidth={2} strokeLinecap="round"/>
-      <SvgText x={W-65} y={265} textAnchor="middle" fill={GOLD} fontSize={9} fontWeight="800">tap here</SvgText>
+      {rows.map((row, i) => {
+        const isToday = row.section === "today";
+        return (
+          <G key={row.label}>
+            <Rect x={28} y={row.y} width={W-56} height={36} rx={12} fill={isToday ? "#0b2440" : "#101827"} stroke={isToday ? CYAN : MUTED} strokeWidth={1} strokeOpacity={0.55}/>
+            <SvgText x={44} y={row.y + 23} fill={MUTED} fontSize={15} fontWeight="900">=</SvgText>
+            <Circle cx={70} cy={row.y + 18} r={9} fill="transparent" stroke={isToday ? CYAN : BLUE} strokeWidth={2}/>
+            <SvgText x={88} y={row.y + 23} fill="#e5eef7" fontSize={11}>{row.label}</SvgText>
+            {i === 1 && (
+              <G>
+                <Path d={`M ${W-70} ${row.y + 40} C ${W-42} ${row.y + 66}, ${W-42} 202, ${W-70} 220`} fill="none" stroke={GOLD} strokeWidth={2} strokeLinecap="round"/>
+                <Path d={`M ${W-76} 216 L ${W-70} 224 L ${W-62} 218`} fill="none" stroke={GOLD} strokeWidth={2} strokeLinecap="round"/>
+              </G>
+            )}
+          </G>
+        );
+      })}
+      <SvgText x={W/2} y={366} textAnchor="middle" fill={MUTED} fontSize={10}>Drag to reorder or move across the divider</SvgText>
     </Svg>
   );
 }
 
-function IllustrationAvatar() {
+function IllustrationGoalsModern() {
+  return (
+    <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
+      <Rect width={W} height={H * 0.62} fill={DARK}/>
+      <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>RUNNING GOALS</SvgText>
+
+      <Rect x={16} y={46} width={W-32} height={92} rx={18} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.4}/>
+      <SvgText x={32} y={74} fill="#fff" fontSize={16} fontWeight="900">Running Now</SvgText>
+      <SvgText x={32} y={98} fill={MUTED} fontSize={11}>2 active goals - 14 / 42 cells</SvgText>
+      <Rect x={32} y={112} width={W-64} height={8} rx={4} fill="#0a1a30"/>
+      <Rect x={32} y={112} width={(W-64)*0.33} height={8} rx={4} fill={GREEN}/>
+      <SvgText x={W-34} y={75} textAnchor="end" fill={GOLD} fontSize={10} fontWeight="900">9 DAYS LEFT</SvgText>
+
+      {[
+        { title: "Run 60 km", filled: 9, color: CYAN, y: 158 },
+        { title: "Study German", filled: 5, color: PURPLE, y: 250 },
+      ].map(goal => (
+        <G key={goal.title}>
+          <Rect x={16} y={goal.y} width={W-32} height={76} rx={16} fill="#0a1a30" stroke={goal.color} strokeWidth={1} strokeOpacity={0.45}/>
+          <SvgText x={30} y={goal.y + 24} fill={goal.color} fontSize={13} fontWeight="900">{goal.title}</SvgText>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <Rect key={i} x={30 + i * 28} y={goal.y + 40} width={18} height={18} rx={5} fill={i < goal.filled / 3 ? goal.color : "transparent"} stroke={i < goal.filled / 3 ? goal.color : MUTED} strokeWidth={1} opacity={i < goal.filled / 3 ? 0.9 : 0.35}/>
+          ))}
+          <SvgText x={W-30} y={goal.y + 54} textAnchor="end" fill={MUTED} fontSize={10}>{goal.filled}/21</SvgText>
+        </G>
+      ))}
+      <SvgText x={W/2} y={356} textAnchor="middle" fill={MUTED} fontSize={10}>Active monthly goals stay visible on Home</SvgText>
+    </Svg>
+  );
+}
+
+function IllustrationAvatarModern() {
   const cx = W / 2;
   return (
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
-      <SvgText x={cx} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>👤 PROFILE</SvgText>
+      <SvgText x={cx} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="900" letterSpacing={1}>AVATAR PREVIEW</SvgText>
 
-      {/* Avatar card */}
-      <Rect x={60} y={40} width={W-120} height={180} rx={18} fill={PANEL} stroke={PURPLE} strokeWidth={1.5}/>
-      {/* Aura glow rings */}
-      {[80,60,40].map((r,i) => (
-        <Ellipse key={i} cx={cx} cy={120} rx={r} ry={r*1.1} fill="none" stroke={PURPLE} strokeWidth={1} strokeOpacity={0.2+i*0.1}/>
-      ))}
-      {/* Avatar figure */}
-      <Circle cx={cx} cy={95} r={28} fill="#c07d44"/>
-      <Rect x={cx-22} y={118} width={44} height={60} rx={8} fill="#2d3748"/>
-      {/* Level badge */}
-      <Rect x={cx-22} y={210} width={44} height={20} rx={10} fill={BLUE}/>
-      <SvgText x={cx} y={224} textAnchor="middle" fill="#fff" fontSize={10} fontWeight="900">LV 4</SvgText>
-      {/* Name */}
-      <SvgText x={cx} y={248} textAnchor="middle" fill="#fff" fontSize={16} fontWeight="900">Hunter</SvgText>
-      <SvgText x={cx} y={264} textAnchor="middle" fill={PURPLE} fontSize={12}>Warrior Class</SvgText>
+      <Rect x={34} y={48} width={W-68} height={246} rx={22} fill={PANEL} stroke={PURPLE} strokeWidth={1.5} strokeOpacity={0.75}/>
+      <Circle cx={cx} cy={154} r={82} fill={PURPLE} opacity={0.08}/>
+      <Ellipse cx={cx} cy={180} rx={76} ry={24} fill="none" stroke={CYAN} strokeWidth={1.4} strokeDasharray="6 6" strokeOpacity={0.65}/>
+      <SvgText x={cx-86} y={184} fill={CYAN} fontSize={18} fontWeight="900">{"<"}</SvgText>
+      <SvgText x={cx+86} y={184} fill={CYAN} fontSize={18} fontWeight="900">{">"}</SvgText>
 
-      {/* XP bar */}
-      <Rect x={40} y={278} width={W-80} height={10} rx={5} fill="#0a1a30"/>
-      <Rect x={40} y={278} width={(W-80)*0.62} height={10} rx={5} fill={PURPLE}/>
-      <SvgText x={W/2} y={302} textAnchor="middle" fill={MUTED} fontSize={9}>620 / 1000 XP to next level</SvgText>
+      <Circle cx={cx} cy={112} r={30} fill="#c07d44"/>
+      <Rect x={cx-28} y={142} width={56} height={74} rx={12} fill="#1f2937" stroke={CYAN} strokeWidth={1} strokeOpacity={0.45}/>
+      <Rect x={cx-22} y={154} width={44} height={18} rx={9} fill={BLUE} opacity={0.75}/>
+      <Rect x={cx-34} y={224} width={68} height={24} rx={12} fill="#0a1a30" stroke={PURPLE} strokeWidth={1}/>
+      <SvgText x={cx} y={241} textAnchor="middle" fill="#fff" fontSize={11} fontWeight="900">LV 4</SvgText>
 
-      {/* Stats row */}
-      {[["STR","68",GREEN],["INT","45",CYAN],["FOC","71",BLUE],["HAP","55",GOLD]].map(([stat,val,col],i) => {
-        const bx = 20 + i * ((W-40)/4);
-        return (
-          <G key={stat}>
-            <Rect x={bx} y={318} width={(W-40)/4 - 8} height={36} rx={8} fill={PANEL}/>
-            <SvgText x={bx+(W-40)/8-4} y={333} textAnchor="middle" fill={col as string} fontSize={12} fontWeight="900">{val}</SvgText>
-            <SvgText x={bx+(W-40)/8-4} y={348} textAnchor="middle" fill={MUTED} fontSize={8}>{stat}</SvgText>
-          </G>
-        );
-      })}
+      <Rect x={44} y={314} width={W-88} height={42} rx={16} fill={BLUE} stroke={CYAN} strokeWidth={1.5}/>
+      <SvgText x={cx} y={340} textAnchor="middle" fill="#fff" fontSize={13} fontWeight="900">MODIFY AVATAR</SvgText>
+      <SvgText x={cx} y={276} textAnchor="middle" fill={MUTED} fontSize={10}>Tap avatar, rotate preview, then customize</SvgText>
     </Svg>
   );
 }
@@ -483,9 +488,10 @@ const ILLUSTRATIONS: Record<TutStep["screen"], React.ComponentType> = {
   generate:   IllustrationGenerate,
   complete:   IllustrationComplete,
   claim:      IllustrationClaim,
-  tasks:      IllustrationTasks,
-  goals:      IllustrationGoals,
-  avatar:     IllustrationAvatar,
+  tasks:      IllustrationTasksModern,
+  notes:      IllustrationNotes,
+  goals:      IllustrationGoalsModern,
+  avatar:     IllustrationAvatarModern,
 };
 
 // ── Context ───────────────────────────────────────────────────────────────────
@@ -496,9 +502,12 @@ export function useTutorial() { return useContext(Ctx); }
 // ── Provider ──────────────────────────────────────────────────────────────────
 export function TutorialProvider({ children }: { children: React.ReactNode }) {
   const { markTutorialSeen } = useGameStore();
+  const pathname = usePathname();
   const [active, setActive] = useState(false);
   const [idx, setIdx]       = useState(0);
+  const [isAdvancing, setIsAdvancing] = useState(false);
   const isMounted = useRef(true);
+  const returnPathRef = useRef("/");
 
   useEffect(() => {
     isMounted.current = true;
@@ -507,34 +516,52 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
 
   const startTutorial = useCallback(() => {
     if (!isMounted.current) return;
+    returnPathRef.current = normalizeTutorialReturnPath(pathname);
     setIdx(0);
+    setIsAdvancing(false);
     setActive(true);
-  }, []);
+  }, [pathname]);
+
+  const closeTutorial = useCallback(() => {
+    markTutorialSeen();
+    setIsAdvancing(false);
+    setActive(false);
+    const returnPath = returnPathRef.current;
+    InteractionManager.runAfterInteractions(() => {
+      if (!isMounted.current) return;
+      try { router.replace(returnPath as any); } catch {}
+    });
+  }, [markTutorialSeen]);
 
   function advance() {
-    if (!isMounted.current) return;
+    if (!isMounted.current || isAdvancing) return;
     const step = STEPS[idx];
     const isLast = idx >= STEPS.length - 1;
     if (isLast) {
-      markTutorialSeen();
-      setActive(false);
-      try { router.replace("/(tabs)/index" as any); } catch {}
+      closeTutorial();
       return;
     }
-    if (step.navigateTo) { try { router.replace(step.navigateTo as any); } catch {} }
-    setIdx(i => i + 1);
+    setIsAdvancing(true);
+    const nextIdx = Math.min(idx + 1, STEPS.length - 1);
+    InteractionManager.runAfterInteractions(() => {
+      if (!isMounted.current) return;
+      if (step.navigateTo) {
+        try { router.replace(step.navigateTo as any); } catch {}
+      }
+      setIdx(nextIdx);
+      setIsAdvancing(false);
+    });
   }
 
   function skip() {
     if (!isMounted.current) return;
-    setActive(false);
-    markTutorialSeen();
+    closeTutorial();
   }
 
   return (
     <Ctx.Provider value={{ startTutorial }}>
       {children}
-      {active && (
+      {active && STEPS[idx] && (
         <TutorialScreen
           step={STEPS[idx]} idx={idx} total={STEPS.length}
           onAdvance={advance} onSkip={skip}
@@ -561,25 +588,29 @@ function TutorialScreen({ step, idx, total, onAdvance, onSkip }: {
     ]);
     anim.start();
     return () => anim.stop();
-  }, [idx]);
+  }, [fadeAnim, idx, slideAnim]);
 
   const Illustration = ILLUSTRATIONS[step.screen];
 
   return (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: DARK }}>
-      {/* Skip */}
-      <Pressable
-        onPress={onSkip}
-        hitSlop={16}
-        style={{ position: "absolute", top: insets.top + 14, right: 20, zIndex: 10001,
-          backgroundColor: "rgba(103,232,249,0.1)", borderRadius: 20,
-          paddingHorizontal: 16, paddingVertical: 8,
-          borderWidth: 1, borderColor: "rgba(103,232,249,0.3)" }}>
-        <Text style={{ color: CYAN, fontWeight: "700", fontSize: 13 }}>Skip</Text>
-      </Pressable>
+      {/* Top bar: step counter + skip */}
+      <View style={{ position: "absolute", top: insets.top + 10, left: 20, right: 20, zIndex: 10001,
+        flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <View style={{ backgroundColor: "rgba(103,232,249,0.1)", borderRadius: 20,
+          paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(103,232,249,0.2)" }}>
+          <Text style={{ color: CYAN, fontWeight: "900", fontSize: 13 }}>{idx + 1} / {total}</Text>
+        </View>
+        <Pressable onPress={onSkip} hitSlop={16}
+          style={{ backgroundColor: "rgba(103,232,249,0.1)", borderRadius: 20,
+            paddingHorizontal: 16, paddingVertical: 7,
+            borderWidth: 1, borderColor: "rgba(103,232,249,0.3)" }}>
+          <Text style={{ color: CYAN, fontWeight: "700", fontSize: 13 }}>Skip</Text>
+        </Pressable>
+      </View>
 
-      {/* Illustration — top ~62% */}
-      <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+      {/* Illustration — top ~62%, padded for status bar */}
+      <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }], paddingTop: insets.top + 50 }}>
         <Illustration/>
       </Animated.View>
 

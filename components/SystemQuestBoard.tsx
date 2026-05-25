@@ -96,7 +96,7 @@ export default function SystemQuestBoard({
     outputRange: [-260, 260],
   });
 
-  const isLight = theme.mode === "light";
+  const isLight = (theme.mode as string) === "light";
   const scanlineColor = isLight ? "rgba(2,132,199,0.07)" : "rgba(125,211,252,0.08)";
   const shimmerColor  = isLight ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.05)";
 
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
   },
   outerGlowDaily: {
-    backgroundColor: "rgba(56, 189, 248, 0.08)",
+    backgroundColor: "rgba(168,85,247,0.12)",
   },
   outerGlowPenalty: {
     backgroundColor: "rgba(248, 113, 113, 0.08)",
@@ -220,13 +220,13 @@ const styles = StyleSheet.create({
 
   board: {
     width: "94%",
-    backgroundColor: "rgba(6, 18, 34, 0.92)",
+    backgroundColor: "rgba(8,5,20,0.96)",
     borderRadius: 22,
     paddingTop: 20,
     paddingHorizontal: 18,
     paddingBottom: 22,
     borderWidth: 1.4,
-    borderColor: "rgba(103, 232, 249, 0.52)",
+    borderColor: "rgba(139,92,246,0.55)",
     overflow: "hidden",
     shadowColor: "#38bdf8",
     shadowOpacity: 0.28,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     right: 10,
     bottom: 10,
     borderWidth: 1,
-    borderColor: "rgba(147, 197, 253, 0.16)",
+    borderColor: "rgba(99,102,241,0.18)",
     borderRadius: 16,
   },
 
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     top: 24,
     bottom: 24,
     width: 2,
-    backgroundColor: "rgba(103, 232, 249, 0.55)",
+    backgroundColor: "#a855f7",
   },
   sideGlowRight: {
     position: "absolute",
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     top: 24,
     bottom: 24,
     width: 2,
-    backgroundColor: "rgba(103, 232, 249, 0.55)",
+    backgroundColor: "#a855f7",
   },
 
   topTag: {
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: borderCyan,
     borderRadius: 8,
-    backgroundColor: "rgba(8, 18, 34, 0.9)",
+    backgroundColor: "rgba(8,5,20,0.96)",
     marginBottom: 16,
   },
   topTagText: {

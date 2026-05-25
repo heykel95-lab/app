@@ -3,15 +3,26 @@ import {
   Alert, KeyboardAvoidingView, Modal, Platform, Pressable,
   RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
+import ScreenHeader from "../../components/ScreenHeader";
+import AriseLogo from "../../components/AriseLogo";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { useGameStore } from "../../stores/game-store";
-import { SocialAPI, Friendship, SharedItem, SocialUser, ItemType } from "../../lib/social";
+import { SocialAPI, Friendship, SharedItem, SocialUser } from "../../lib/social";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const AURA_COLORS = ["#4a7090","#38bdf8","#4ade80","#facc15","#f97316","#a78bfa"];
-const CLASS_EMOJI: Record<string, string> = {
-  Warrior:"⚔️", Sage:"📚", Ranger:"🎯", Guardian:"🛡️", Shadow:"🌑", Unawakened:"💫",
+const CLASS_INITIAL: Record<string, string> = {
+  Warrior:"W", Sage:"S", Ranger:"R", Guardian:"G", Shadow:"S", Unawakened:"U",
+};
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+const TYPE_META: Record<string, { label: string; icon: IconName }> = {
+  task: { label: "Task", icon: "checkbox-outline" },
+  note: { label: "Note", icon: "document-text-outline" },
+  challenge: { label: "Challenge", icon: "flag-outline" },
+  goal: { label: "Goal", icon: "navigate-outline" },
 };
 
 // ── Hunter Card ───────────────────────────────────────────────────────────────
@@ -25,7 +36,7 @@ function HunterCard({ user, action }: { user: any; action?: React.ReactNode }) {
     }}>
       <View style={{ width:46, height:46, borderRadius:23, backgroundColor:col+"22",
         borderWidth:2, borderColor:col, alignItems:"center", justifyContent:"center" }}>
-        <Text style={{fontSize:22}}>{CLASS_EMOJI[user.player_class ?? "Unawakened"] ?? "💫"}</Text>
+        <Text style={{fontSize:16, fontWeight:"900", color:col}}>{CLASS_INITIAL[user.player_class ?? "Unawakened"] ?? "U"}</Text>
       </View>
       <View style={{flex:1}}>
         <Text style={{color:theme.text, fontWeight:"900", fontSize:14}}>{user.display_name}</Text>
@@ -54,7 +65,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
 
   const s = StyleSheet.create({
     screen:    { flex:1, backgroundColor:theme.bg, padding:24, justifyContent:"center" },
-    title:     { color:theme.text, fontWeight:"900", fontSize:22, marginBottom:6 },
+    title:     { color:theme.glow, fontWeight:"900", fontSize:22, marginBottom:6, letterSpacing:1 },
     subtitle:  { color:theme.textMuted, fontSize:13, lineHeight:20, marginBottom:28 },
     input:     { borderWidth:1, borderColor:theme.borderSoft, borderRadius:12, paddingHorizontal:14,
                  paddingVertical:13, color:theme.text, fontSize:14, marginBottom:12, backgroundColor:theme.panelStrong },
@@ -105,10 +116,10 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
   // Landing
   if (view === "landing") return (
     <View style={[s.screen, {alignItems:"center"}]}>
-      <Text style={{fontSize:48, marginBottom:16}}>👥</Text>
-      <Text style={[s.title, {textAlign:"center"}]}>ARISE Social</Text>
+      <AriseLogo size={80} variant="icon"/>
+      <Text style={[s.title, {textAlign:"center", marginTop:16}]}>ARISE Social</Text>
       <Text style={[s.subtitle, {textAlign:"center"}]}>
-        Connect with friends, share tasks and challenges,{"\n"}and track each other's progress.
+        Connect with friends, share tasks and challenges,{"\n"}and track each other&apos;s progress.
       </Text>
       <Pressable onPress={() => setView("register")} style={[s.btn, {backgroundColor:theme.blue, width:"100%", marginBottom:12}]}>
         <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>Create Account</Text>
@@ -184,7 +195,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           <Text style={{color:theme.cyan, fontSize:15}}>← Back</Text>
         </Pressable>
         <Text style={s.title}>Forgot Password?</Text>
-        <Text style={s.subtitle}>Enter your email and we'll send you a link to reset your password.</Text>
+        <Text style={s.subtitle}>Enter your email and we&apos;ll send you a link to reset your password.</Text>
         <TextInput value={email} onChangeText={setEmail} placeholder="Email address"
           placeholderTextColor={theme.textDim} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
           style={s.input}/>
@@ -199,7 +210,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
   // Forgot sent confirmation
   return (
     <View style={[s.screen, {alignItems:"center"}]}>
-      <Text style={{fontSize:48, marginBottom:16}}>📧</Text>
+      <Ionicons name="mail-outline" size={48} color={theme.glow} style={{ marginBottom:16 }}/>
       <Text style={[s.title, {textAlign:"center"}]}>Check your email</Text>
       <Text style={[s.subtitle, {textAlign:"center"}]}>
         If an account exists for <Text style={{color:theme.cyan}}>{email}</Text>, a reset link has been sent.{"\n\n"}
@@ -223,16 +234,16 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
   const shareables = [
     ...(store.missions ?? []).filter(m => !m.done).map(m => ({
       type:"task" as const, title:m.title, id:String(m.id),
-      badge: m.section==="today"?"⚡":m.section==="tomorrow"?"🌅":"📥",
+      badge: "Task",
     })),
     ...(store.notes ?? []).map(n => ({
-      type:"note" as const, title:n.title||"Untitled", body:n.body, id:String(n.id), badge:"📝",
+      type:"note" as const, title:n.title||"Untitled", body:n.body, id:String(n.id), badge:"Note",
     })),
     ...(store.dailyChallenges ?? []).map(c => ({
-      type:"challenge" as const, title:c.title, id:String(c.id), badge:"⚡",
+      type:"challenge" as const, title:c.title, id:String(c.id), badge:"Challenge",
     })),
     ...(store.goals ?? []).filter(g => !g.terminatedAt).map(g => ({
-      type:"goal" as const, title:g.title, id:String(g.id), badge:"🎯",
+      type:"goal" as const, title:g.title, id:String(g.id), badge:"Goal",
     })),
   ];
 
@@ -246,7 +257,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
     setSending(false);
   }
 
-  const LABELS: Record<string,string> = { task:"📋 Tasks", note:"📝 Notes", challenge:"⚡ Challenges", goal:"🎯 Goals" };
+  const LABELS: Record<string,string> = { task:"Tasks", note:"Notes", challenge:"Challenges", goal:"Goals" };
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -278,7 +289,9 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
                         borderWidth:1, borderColor: wasSent ? theme.success : theme.borderSoft,
                         opacity: sending ? 0.6 : 1,
                       }}>
-                        <Text style={{fontSize:16}}>{item.badge}</Text>
+                        <View style={{width:30,height:30,borderRadius:15,alignItems:"center",justifyContent:"center",backgroundColor:theme.chipBg}}>
+                          <Ionicons name={TYPE_META[item.type].icon} size={15} color={theme.textMuted}/>
+                        </View>
                         <Text style={{color:theme.text, flex:1, fontSize:13}} numberOfLines={1}>{item.title}</Text>
                         <Text style={{color: wasSent ? theme.success : theme.cyan, fontWeight:"800"}}>{wasSent?"✓ Sent":"Send →"}</Text>
                       </Pressable>
@@ -300,11 +313,14 @@ function InboxCard({ item, onAccept, onSeen }: {
   item: SharedItem; onAccept:(item:SharedItem)=>void; onSeen:()=>void;
 }) {
   const theme = useSystemTheme();
-  const TYPE_ICON: Record<string,string>  = {task:"📋",note:"📝",challenge:"⚡",goal:"🎯"};
   const TYPE_LABEL: Record<string,string> = {task:"Task",note:"Note",challenge:"Challenge",goal:"Goal"};
   const ACTION: Record<string,string>     = {task:"Add to My Tasks",note:"Save Note",challenge:"View Challenge",goal:"Add Goal"};
 
-  useEffect(() => { if (!item.seen) setTimeout(onSeen, 1500); }, []);
+  useEffect(() => {
+    if (item.seen) return;
+    const timer = setTimeout(onSeen, 1500);
+    return () => clearTimeout(timer);
+  }, [item.seen, onSeen]);
 
   return (
     <View style={{
@@ -313,7 +329,7 @@ function InboxCard({ item, onAccept, onSeen }: {
       borderWidth: item.seen ? 1 : 1.5, borderColor: item.seen ? theme.borderSoft : theme.cyan,
     }}>
       <View style={{flexDirection:"row", alignItems:"center", gap:8, marginBottom:6}}>
-        <Text style={{fontSize:16}}>{TYPE_ICON[item.type]}</Text>
+        <Ionicons name={TYPE_META[item.type].icon} size={16} color={theme.cyan}/>
         <Text style={{color:theme.cyan, fontWeight:"900", fontSize:11, letterSpacing:1, textTransform:"uppercase", flex:1}}>
           {TYPE_LABEL[item.type]} from {item.from_display_name}
         </Text>
@@ -321,7 +337,7 @@ function InboxCard({ item, onAccept, onSeen }: {
       </View>
       <Text style={{color:theme.text, fontWeight:"800", fontSize:15, marginBottom:4}}>{item.title}</Text>
       {item.message && (
-        <Text style={{color:theme.textMuted, fontSize:12, fontStyle:"italic", marginBottom:8}}>"{item.message}"</Text>
+        <Text style={{color:theme.textMuted, fontSize:12, fontStyle:"italic", marginBottom:8}}>&quot;{item.message}&quot;</Text>
       )}
       {item.body && item.type === "note" && (
         <Text style={{color:theme.textDim, fontSize:12, marginBottom:8}} numberOfLines={2}>{item.body}</Text>
@@ -354,28 +370,28 @@ export default function SocialScreen() {
   const [shareFriend, setShareFriend] = useState<Friendship|null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => { checkAuth(); }, []);
+  const loadAll = useCallback(async () => {
+    try {
+      const [f, i] = await Promise.all([SocialAPI.getFriends(), SocialAPI.getInbox()]);
+      setFriends(f.friends); setPendingIn(f.pending_in); setPendingOut(f.pending_out);
+      setInbox(i);
+    } catch {}
+  }, []);
+
+  const checkAuth = useCallback(async () => {
+    const ok = await SocialAPI.isLoggedIn();
+    setLoggedIn(ok);
+    if (ok) { const u = await SocialAPI.getCachedUser(); setMyUser(u); loadAll(); }
+  }, [loadAll]);
+
+  useEffect(() => { checkAuth(); }, [checkAuth]);
 
   useFocusEffect(useCallback(() => {
     if (loggedIn) {
       loadAll();
       SocialAPI.syncProfile(store.playerClass ?? "Unawakened", store.auraLevel ?? 0, store.xp ?? 0);
     }
-  }, [loggedIn, store.playerClass, store.auraLevel, store.xp]));
-
-  async function checkAuth() {
-    const ok = await SocialAPI.isLoggedIn();
-    setLoggedIn(ok);
-    if (ok) { const u = await SocialAPI.getCachedUser(); setMyUser(u); loadAll(); }
-  }
-
-  async function loadAll() {
-    try {
-      const [f, i] = await Promise.all([SocialAPI.getFriends(), SocialAPI.getInbox()]);
-      setFriends(f.friends); setPendingIn(f.pending_in); setPendingOut(f.pending_out);
-      setInbox(i);
-    } catch {}
-  }
+  }, [loggedIn, store.playerClass, store.auraLevel, store.xp, loadAll]));
 
   async function onRefresh() { setRefreshing(true); await loadAll(); setRefreshing(false); }
 
@@ -426,22 +442,21 @@ export default function SocialScreen() {
   return (
     <View style={s.screen}>
       {/* Header */}
-      <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center",padding:16,paddingBottom:8}}>
-        <View>
-          <Text style={{color:theme.text,fontWeight:"900",fontSize:22}}>Friends</Text>
-          {myUser && <Text style={{color:theme.textDim,fontSize:12}}>{myUser.display_name} · {myUser.email}</Text>}
-        </View>
-        <Pressable onPress={() => Alert.alert("Sign out?","",[
-          {text:"Cancel",style:"cancel"},
-          {text:"Sign out",style:"destructive",onPress:async()=>{ await SocialAPI.logout(); setLoggedIn(false); setMyUser(null); }},
-        ])} style={{paddingHorizontal:12,paddingVertical:6,borderRadius:12,borderWidth:1,borderColor:theme.borderSoft}}>
-          <Text style={{color:theme.textDim,fontSize:12,fontWeight:"700"}}>Sign out</Text>
-        </Pressable>
+      <View style={{paddingHorizontal:16,paddingTop:8}}>
+        <ScreenHeader subtitle="Hunter Network" right={
+          <Pressable onPress={() => Alert.alert("Sign out?","",[
+            {text:"Cancel",style:"cancel"},
+            {text:"Sign out",style:"destructive",onPress:async()=>{ await SocialAPI.logout(); setLoggedIn(false); setMyUser(null); }},
+          ])} style={{paddingHorizontal:12,paddingVertical:6,borderRadius:6,borderWidth:1,borderColor:theme.border}}>
+            <Text style={{color:theme.textMuted,fontSize:12,fontWeight:"700"}}>Sign out</Text>
+          </Pressable>
+        }/>
+        {myUser && <Text style={{color:theme.textDim,fontSize:11,marginTop:-10,marginBottom:8}}>{myUser.display_name} · {myUser.email}</Text>}
       </View>
 
       {/* Tabs */}
       <View style={{flexDirection:"row",gap:8,paddingHorizontal:16,marginBottom:10}}>
-        {([["friends","👥 Friends"],["inbox","📥 Inbox"],["search","🔍 Find"]] as [Tab,string][]).map(([t,label])=>(
+        {([["friends","Friends"],["inbox","Inbox"],["search","Find"]] as [Tab,string][]).map(([t,label])=>(
           <Pressable key={t} onPress={()=>setTab(t)} style={{
             flex:1, paddingVertical:9, borderRadius:12, alignItems:"center",
             backgroundColor: tab===t ? theme.blue : theme.panelStrong,
@@ -463,7 +478,7 @@ export default function SocialScreen() {
           <View>
             {pendingIn.length > 0 && (
               <View style={{marginBottom:16}}>
-                <Text style={s.secLabel}>🔔 Requests Received</Text>
+                <Text style={s.secLabel}>Requests Received</Text>
                 {pendingIn.map(f=>(
                   <HunterCard key={f.friendship_id} user={f} action={
                     <View style={{gap:6}}>
@@ -489,7 +504,7 @@ export default function SocialScreen() {
                 ))}
               </View>
             )}
-            <Text style={s.secLabel}>⚔️ Friends ({friends.length})</Text>
+            <Text style={s.secLabel}>Friends ({friends.length})</Text>
             {friends.length===0 && (
               <Text style={{color:theme.textDim,fontSize:13,textAlign:"center",paddingVertical:20}}>
                 No friends yet.{"\n"}Search for people in the Find tab!
@@ -517,7 +532,7 @@ export default function SocialScreen() {
         {/* ── INBOX ── */}
         {tab==="inbox" && (
           <View>
-            <Text style={s.secLabel}>📥 Shared With You</Text>
+            <Text style={s.secLabel}>Shared With You</Text>
             {inbox.length===0 && (
               <Text style={{color:theme.textDim,fontSize:13,textAlign:"center",paddingVertical:20}}>
                 Nothing here yet.{"\n"}Ask a friend to share something!
@@ -560,7 +575,7 @@ export default function SocialScreen() {
               );
             })}
             {searchQ.length>=2 && searchResults.length===0 && (
-              <Text style={{color:theme.textDim,textAlign:"center",paddingVertical:16}}>No users found for "{searchQ}"</Text>
+              <Text style={{color:theme.textDim,textAlign:"center",paddingVertical:16}}>No users found for &quot;{searchQ}&quot;</Text>
             )}
           </View>
         )}

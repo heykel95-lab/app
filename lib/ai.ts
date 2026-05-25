@@ -77,6 +77,9 @@ export async function generateAiDailyQuestSuggestions(params: GenerateQuestParam
     const data = await response.json();
     const cleaned = uniqueTitles((data.quests ?? []).filter((q: unknown) => typeof q === "string" && (q as string).trim().length > 4));
     if (cleaned.length === 0) throw new Error("Empty");
+    if (cleaned.length < safeCount) {
+      return uniqueTitles([...cleaned, ...localFallback(focus, safeCount - cleaned.length, [...userProvidedTitles, ...cleaned])]).slice(0, safeCount);
+    }
     return cleaned.slice(0, safeCount);
   } catch (err) {
     console.warn("[ARISE AI] Fallback:", err instanceof Error ? err.message : err);

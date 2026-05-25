@@ -1,7 +1,8 @@
-declare const process: { env: Record<string, string | undefined> };
 import { Href, Link } from 'expo-router';
 import { openBrowserAsync, WebBrowserPresentationStyle } from 'expo-web-browser';
 import { type ComponentProps } from 'react';
+
+declare const process: { env: Record<string, string | undefined> };
 
 type Props = Omit<ComponentProps<typeof Link>, 'href'> & { href: Href & string };
 

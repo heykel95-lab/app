@@ -54,7 +54,7 @@ function SmokeLayer({
     ]));
     opLoop.start(); driftLoop.start(); scaleLoop.start();
     return () => { opLoop.stop(); driftLoop.stop(); scaleLoop.stop(); };
-  }, []);
+  }, [delay, driftX, duration, maxOp, maxScaleY, minOp, minScaleY, op, scaleY, tx]);
 
   return (
     <Animated.View style={[StyleSheet.absoluteFillObject, {

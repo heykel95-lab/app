@@ -1,98 +1,83 @@
+/**
+ * ARISE — Solo Leveling System Theme
+ * Deep void black + electric purple + cyan glows
+ * Sharp, dangerous, otherworldly
+ */
 export type AppThemeMode = "dark" | "light";
 
 export const darkSystemTheme = {
   mode: "dark" as const,
-  bg: "#020817",
-  bgSecondary: "#07111f",
-  panel: "rgba(9, 25, 48, 0.82)",
-  panelStrong: "rgba(6, 18, 34, 0.92)",
-  panelSoft: "rgba(8, 22, 42, 0.88)",
 
-  border: "rgba(103, 232, 249, 0.28)",
-  borderStrong: "rgba(103, 232, 249, 0.52)",
-  borderSoft: "rgba(147, 197, 253, 0.16)",
+  // Backgrounds — deep void
+  bg:           "#04040f",
+  bgSecondary:  "#08081a",
 
-  glow: "#38bdf8",
-  glowSoft: "rgba(56, 189, 248, 0.10)",
-  glowSoft2: "rgba(59, 130, 246, 0.08)",
-  purpleGlow: "rgba(168, 85, 247, 0.10)",
+  // Panels — semi-transparent dark glass
+  panel:        "rgba(12, 8, 28, 0.90)",
+  panelStrong:  "rgba(8, 5, 20, 0.96)",
+  panelSoft:    "rgba(15, 10, 35, 0.85)",
 
-  text: "#f8fbff",
-  textSoft: "#c3ddf5",
-  textMuted: "#87a7c7",
-  textDim: "#6d8dad",
+  // Borders — purple/cyan glow edges
+  border:       "rgba(139, 92, 246, 0.30)",
+  borderStrong: "rgba(139, 92, 246, 0.60)",
+  borderSoft:   "rgba(99, 102, 241, 0.18)",
 
-  cyan: "#67e8f9",
-  cyanBright: "#c9f7ff",
-  blue: "#0ea5e9",
+  // Glow effects
+  glow:         "#a855f7",
+  glowSoft:     "rgba(168, 85, 247, 0.12)",
+  glowSoft2:    "rgba(99, 102, 241, 0.08)",
+  purpleGlow:   "rgba(168, 85, 247, 0.20)",
 
-  success: "#22c55e",
-  warning: "#f59e0b",
-  danger: "#f87171",
-  chipBg: "rgba(14, 165, 233, 0.12)",
-  chipBorder: "rgba(125, 211, 252, 0.28)",
+  // Text
+  text:         "#f0e8ff",
+  textSoft:     "#c4b5fd",
+  textMuted:    "#8b7fc7",
+  textDim:      "#5b5280",
+
+  // Accent colors
+  cyan:         "#67e8f9",
+  cyanBright:   "#c9f7ff",
+  blue:         "#6366f1",
+
+  // Status
+  success:      "#10b981",
+  warning:      "#f59e0b",
+  danger:       "#f43f5e",
+
+  // Chips
+  chipBg:       "rgba(139, 92, 246, 0.12)",
+  chipBorder:   "rgba(139, 92, 246, 0.30)",
 };
 
 export const lightSystemTheme = {
   mode: "light" as const,
-  bg: "#eef6ff",
-  bgSecondary: "#f7fbff",
-  panel: "rgba(255, 255, 255, 0.92)",
-  panelStrong: "rgba(255, 255, 255, 0.98)",
-  panelSoft: "rgba(248, 252, 255, 0.96)",
-
-  border: "rgba(14, 165, 233, 0.18)",
-  borderStrong: "rgba(14, 165, 233, 0.40)",
-  borderSoft: "rgba(59, 130, 246, 0.12)",
-
-  glow: "#0ea5e9",
-  glowSoft: "rgba(14, 165, 233, 0.08)",
-  glowSoft2: "rgba(59, 130, 246, 0.05)",
-  purpleGlow: "rgba(147, 51, 234, 0.06)",
-
-  text: "#0f172a",
-  textSoft: "#1e293b",
-  textMuted: "#475569",
-  textDim: "#64748b",
-
-  cyan: "#0284c7",
-  cyanBright: "#075985",
-  blue: "#0ea5e9",
-
-  success: "#16a34a",
-  warning: "#d97706",
-  danger: "#dc2626",
-  chipBg: "rgba(14, 165, 233, 0.08)",
-  chipBorder: "rgba(14, 165, 233, 0.18)",
+  bg:           "#f5f0ff",
+  bgSecondary:  "#ede8ff",
+  panel:        "rgba(255,255,255,0.92)",
+  panelStrong:  "rgba(255,255,255,0.98)",
+  panelSoft:    "rgba(248,245,255,0.96)",
+  border:       "rgba(139,92,246,0.18)",
+  borderStrong: "rgba(139,92,246,0.40)",
+  borderSoft:   "rgba(99,102,241,0.12)",
+  glow:         "#7c3aed",
+  glowSoft:     "rgba(124,58,237,0.08)",
+  glowSoft2:    "rgba(99,102,241,0.05)",
+  purpleGlow:   "rgba(124,58,237,0.10)",
+  text:         "#1a0533",
+  textSoft:     "#2e1065",
+  textMuted:    "#5b21b6",
+  textDim:      "#7c3aed",
+  cyan:         "#0891b2",
+  cyanBright:   "#0e7490",
+  blue:         "#4f46e5",
+  success:      "#059669",
+  warning:      "#d97706",
+  danger:       "#e11d48",
+  chipBg:       "rgba(124,58,237,0.08)",
+  chipBorder:   "rgba(124,58,237,0.20)",
 };
 
-export type SystemTheme = {
-  mode: AppThemeMode;
-  bg: string;
-  bgSecondary: string;
-  panel: string;
-  panelStrong: string;
-  panelSoft: string;
-  border: string;
-  borderStrong: string;
-  borderSoft: string;
-  glow: string;
-  glowSoft: string;
-  glowSoft2: string;
-  purpleGlow: string;
-  text: string;
-  textSoft: string;
-  textMuted: string;
-  textDim: string;
-  cyan: string;
-  cyanBright: string;
-  blue: string;
-  success: string;
-  warning: string;
-  danger: string;
-  chipBg: string;
-  chipBorder: string;
-};
+export type SystemTheme = typeof darkSystemTheme | typeof lightSystemTheme;
 
 export function getSystemTheme(mode: AppThemeMode): SystemTheme {
   return mode === "light" ? lightSystemTheme : darkSystemTheme;

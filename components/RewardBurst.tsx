@@ -1,9 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Easing, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import PackAvatar from "./PackAvatar";
 import { AvatarConfig } from "../constants/avatar-pack";
-
-const { width: W } = Dimensions.get("window");
 
 const CLASS_COLORS: Record<string, string[]> = {
   Warrior:    ["#f87171","#fb923c","#fbbf24"],
@@ -15,7 +13,7 @@ const CLASS_COLORS: Record<string, string[]> = {
 };
 
 const STAT_ICONS: Record<string, string> = {
-  strength: "⚔️", intelligence: "📚", focus: "🎯", happiness: "✨",
+  strength: "STR", intelligence: "INT", focus: "FOC", happiness: "HAP",
 };
 const STAT_LABELS: Record<string, string> = {
   strength: "STR", intelligence: "INT", focus: "FOC", happiness: "HAP",
@@ -92,7 +90,7 @@ export default function RewardBurst({ visible, xpGained, playerClass, avatar, st
       Animated.timing(exitFade, { toValue: 0, duration: 250, useNativeDriver: true }),
     ]);
     animRef.current.start(() => onDone());
-  }, [visible]);
+  }, [visible, bgFade, avScale, auraScale, auraOp, xpBounce, statSlide, statOp, exitFade, onDone]);
 
   if (!visible) return null;
 

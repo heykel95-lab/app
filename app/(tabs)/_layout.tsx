@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 
@@ -51,7 +51,7 @@ export default function TabsLayout() {
           paddingBottom: bottomInset,
           paddingHorizontal: 4,
         },
-        tabBarActiveTintColor: theme.cyan,
+        tabBarActiveTintColor: theme.glow,
         tabBarInactiveTintColor: theme.textDim,
         tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginBottom: 2 },
         tabBarIconStyle: { marginTop: 2 },

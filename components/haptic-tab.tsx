@@ -1,7 +1,8 @@
-declare const process: { env: Record<string, string | undefined> };
 import { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { PlatformPressable } from '@react-navigation/elements';
 import * as Haptics from 'expo-haptics';
+
+declare const process: { env: Record<string, string | undefined> };
 
 export function HapticTab(props: BottomTabBarButtonProps) {
   return (

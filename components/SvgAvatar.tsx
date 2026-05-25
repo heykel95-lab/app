@@ -43,6 +43,15 @@ const CLASS_AURA: Record<string, string> = {
   Ranger:"#67e8f9", Guardian:"#4ade80", Shadow:"#a78bfa",
 };
 
+const CLASS_THEME: Record<string, { bg: string; soft: string; accent: string; deep: string }> = {
+  Unawakened: { bg: "#06101f", soft: "#0ea5e9", accent: "#67e8f9", deep: "#020817" },
+  Warrior:   { bg: "#140807", soft: "#ef4444", accent: "#f87171", deep: "#050202" },
+  Sage:      { bg: "#070b1f", soft: "#3b82f6", accent: "#60a5fa", deep: "#020617" },
+  Ranger:    { bg: "#041219", soft: "#06b6d4", accent: "#67e8f9", deep: "#021016" },
+  Guardian:  { bg: "#041109", soft: "#22c55e", accent: "#4ade80", deep: "#020804" },
+  Shadow:    { bg: "#060310", soft: "#7c3aed", accent: "#a78bfa", deep: "#020106" },
+};
+
 // ── Main component ─────────────────────────────────────────────────────────────
 function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAura = true }: {
   avatar: AvatarConfig; size?: number; playerClass?: string; showAura?: boolean;
@@ -123,7 +132,7 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
           </Defs>
 
           {/* ── BACKGROUND ── */}
-          <ClassBackground playerClass={playerClass} gender={gender} aura={aura} W={W} H={H}/>
+          <ClassBackground playerClass={playerClass} aura={aura} W={W} H={H}/>
           {!showAura && <Rect x="0" y="0" width={W} height={H} fill="url(#bgFallback)" rx="20" opacity={0.4}/>}
           {/* Frame */}
           <Rect x="1" y="1" width={W-2} height={H-2} rx="19" fill="none" stroke={aura} strokeWidth="1.5" strokeOpacity="0.45"/>
@@ -173,55 +182,66 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
 export default memo(SvgAvatarBase);
 
 // ── CLASS BACKGROUNDS ─────────────────────────────────────────────────────────
-function ClassBackground({ playerClass, gender, aura, W, H }: { playerClass: string; gender: string; aura: string; W: number; H: number }) {
+function ClassBackground({ playerClass, aura, W, H }: { playerClass: string; aura: string; W: number; H: number }) {
+  const theme = CLASS_THEME[playerClass] ?? CLASS_THEME.Unawakened;
+  const centerGlow = (
+    <>
+      <Circle cx={W / 2} cy={H * 0.43} r={76} fill={theme.soft} opacity={0.08}/>
+      <Circle cx={W / 2} cy={H * 0.48} r={48} fill={theme.accent} opacity={0.055}/>
+      <Rect x="0" y={H * 0.72} width={W} height={H * 0.28} fill={theme.deep} opacity={0.38}/>
+    </>
+  );
   if (playerClass === "Warrior") return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#100808" rx="20"/>
-      {[-30,-10,10,30,50].map((o,i) => <Path key={i} d={`M ${o} 0 L ${o+55} ${H}`} stroke="#f87171" strokeOpacity="0.055" strokeWidth="9"/>)}
-      <Rect x="0" y={H*0.72} width={W} height={H*0.28} fill="#f87171" opacity={0.05} rx="0"/>
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
+      {[-34,-12,10,32,54].map((o,i) => <Path key={i} d={`M ${o} 0 L ${o+60} ${H}`} stroke={theme.accent} strokeOpacity="0.075" strokeWidth="10"/>)}
+      <Path d={`M 100 28 L 126 64 L 112 64 L 134 112 L 98 78 L 72 112 L 88 64 L 74 64 Z`} fill={theme.accent} opacity={0.08}/>
     </G>
   );
   if (playerClass === "Sage") return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#080812" rx="20"/>
-      {[55,85,115].map((r,i) => <Path key={i} d={`M ${W/2-r} ${H*0.45} a${r} ${r} 0 1 0 ${r*2} 0 a${r} ${r} 0 1 0 ${-r*2} 0`} stroke="#818cf8" strokeOpacity="0.07" strokeWidth="1.5" fill="none"/>)}
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
+      {[46,72,102].map((r,i) => <Path key={i} d={`M ${W/2-r} ${H*0.43} a${r} ${r} 0 1 0 ${r*2} 0 a${r} ${r} 0 1 0 ${-r*2} 0`} stroke={theme.accent} strokeOpacity={0.06 + i * 0.015} strokeWidth="1.4" fill="none"/>)}
+      {[0,1,2,3].map(i => <Path key={i} d={`M ${42 + i * 38} 38 L ${52 + i * 38} 58 L ${42 + i * 38} 78 L ${32 + i * 38} 58 Z`} stroke={theme.accent} strokeOpacity="0.07" strokeWidth="1" fill="none"/>)}
     </G>
   );
   if (playerClass === "Ranger") return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#050d12" rx="20"/>
-      <Path d={`M ${W/2} 0 V ${H}`} stroke="#38bdf8" strokeOpacity="0.07" strokeWidth="1"/>
-      <Path d={`M 0 ${H*0.45} H ${W}`} stroke="#38bdf8" strokeOpacity="0.07" strokeWidth="1"/>
-      {[28,56].map((r,i) => <Path key={i} d={`M ${W/2-r} ${H*0.45} a${r} ${r} 0 1 0 ${r*2} 0 a${r} ${r} 0 1 0 ${-r*2} 0`} stroke="#38bdf8" strokeOpacity="0.055" strokeWidth="1" fill="none"/>)}
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
+      <Path d={`M ${W/2} 12 V ${H-18}`} stroke={theme.accent} strokeOpacity="0.08" strokeWidth="1"/>
+      <Path d={`M 16 ${H*0.45} H ${W-16}`} stroke={theme.accent} strokeOpacity="0.08" strokeWidth="1"/>
+      {[28,56,82].map((r,i) => <Path key={i} d={`M ${W/2-r} ${H*0.45} a${r} ${r} 0 1 0 ${r*2} 0 a${r} ${r} 0 1 0 ${-r*2} 0`} stroke={theme.accent} strokeOpacity={0.05 + i * 0.012} strokeWidth="1" fill="none"/>)}
+      <Path d="M 36 62 L 74 50 L 64 60 L 74 70 Z" fill={theme.accent} opacity={0.09}/>
+      <Path d="M 164 62 L 126 50 L 136 60 L 126 70 Z" fill={theme.accent} opacity={0.09}/>
     </G>
   );
   if (playerClass === "Guardian") return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#050e08" rx="20"/>
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
       {[0,1,2,3,4].map(row => [0,1,2].map(col => (
-        <Path key={`${row}-${col}`} d={`M ${col*70+(row%2)*35-10} ${row*62-20} l 28 0 l 14 24 l -14 24 l -28 0 l -14 -24 Z`} stroke="#4ade80" strokeOpacity="0.045" strokeWidth="1" fill="none"/>
+        <Path key={`${row}-${col}`} d={`M ${col*70+(row%2)*35-10} ${row*62-20} l 28 0 l 14 24 l -14 24 l -28 0 l -14 -24 Z`} stroke={theme.accent} strokeOpacity="0.055" strokeWidth="1" fill="none"/>
       )))}
+      <Path d="M 100 34 Q 126 48 130 78 Q 126 104 100 120 Q 74 104 70 78 Q 74 48 100 34 Z" fill={theme.accent} opacity={0.07}/>
     </G>
   );
   if (playerClass === "Shadow") return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#030308" rx="20"/>
-      {[0.28,0.5,0.72].map((t,i) => <Path key={i} d={`M ${W*t} 0 Q ${W*(1-t)} ${H*0.5} ${W*t} ${H}`} stroke="#a78bfa" strokeOpacity="0.055" strokeWidth="2" fill="none"/>)}
-    </G>
-  );
-  if (gender === "female") return (
-    <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#0a0814" rx="20"/>
-      {[[100,90],[55,150],[145,158],[80,215],[120,208]].map(([cx,cy],i) => (
-        <Path key={i} d={`M ${cx} ${cy-14} Q ${cx+11} ${cy-7} ${cx+14} ${cy} Q ${cx+11} ${cy+7} ${cx} ${cy+14} Q ${cx-11} ${cy+7} ${cx-14} ${cy} Q ${cx-11} ${cy-7} ${cx} ${cy-14} Z`} stroke="#e879f9" strokeOpacity="0.065" strokeWidth="1" fill="none"/>
-      ))}
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
+      {[0.22,0.42,0.62,0.82].map((t,i) => <Path key={i} d={`M ${W*t} -10 Q ${W*(1-t)} ${H*0.48} ${W*t} ${H+10}`} stroke={theme.accent} strokeOpacity="0.065" strokeWidth="2" fill="none"/>)}
+      <Path d="M 100 30 Q 116 58 104 88 Q 128 76 140 52 Q 134 100 100 126 Q 66 100 60 52 Q 72 76 96 88 Q 84 58 100 30 Z" fill={theme.accent} opacity={0.07}/>
     </G>
   );
   return (
     <G>
-      <Rect x="0" y="0" width={W} height={H} fill="#060e1e" rx="20"/>
-      {[40,80,120,160].map((x,i) => <Path key={`vx${i}`} d={`M ${x} 0 V ${H}`} stroke={aura} strokeOpacity="0.04" strokeWidth="1"/>)}
-      {[48,96,144,192,240].map((y,i) => <Path key={`hy${i}`} d={`M 0 ${y} H ${W}`} stroke={aura} strokeOpacity="0.04" strokeWidth="1"/>)}
+      <Rect x="0" y="0" width={W} height={H} fill={theme.bg} rx="20"/>
+      {centerGlow}
+      {[40,80,120,160].map((x,i) => <Path key={`vx${i}`} d={`M ${x} 0 V ${H}`} stroke={aura} strokeOpacity="0.045" strokeWidth="1"/>)}
+      {[48,96,144,192,240].map((y,i) => <Path key={`hy${i}`} d={`M 0 ${y} H ${W}`} stroke={aura} strokeOpacity="0.045" strokeWidth="1"/>)}
     </G>
   );
 }
@@ -341,9 +361,12 @@ function HeadShape({ faceType, isFemale }: { faceType: AvatarConfig["faceType"];
     <G>
       <Ellipse cx={101} cy={170} rx={55} ry={6} fill="#000" opacity={0.15}/>
       <Path d={d} fill="url(#skinFace)"/>
-      {/* Cheek blush */}
-      <Ellipse cx={72}  cy={128} rx={14} ry={9} fill={isFemale ? "#f09090" : "#e08878"} opacity={isFemale ? 0.18 : 0.1}/>
-      <Ellipse cx={128} cy={128} rx={14} ry={9} fill={isFemale ? "#f09090" : "#e08878"} opacity={isFemale ? 0.18 : 0.1}/>
+      {isFemale && (
+        <>
+          <Ellipse cx={72}  cy={128} rx={14} ry={9} fill="#f09090" opacity={0.18}/>
+          <Ellipse cx={128} cy={128} rx={14} ry={9} fill="#f09090" opacity={0.18}/>
+        </>
+      )}
     </G>
   );
 }

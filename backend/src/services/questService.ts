@@ -181,7 +181,7 @@ Rules:
 
     const cleaned = parsed.quests
       .map(cleanTitle)
-      .filter((t): t is string => t !== null)
+      .filter((t: string | null): t is string => t !== null)
       .slice(0, safeCount);
 
     if (cleaned.length === 0) throw new Error("No valid quests extracted");

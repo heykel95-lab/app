@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated, Easing, Keyboard, KeyboardAvoidingView,
   Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -9,7 +9,7 @@ import { useSystemTheme } from "../hooks/use-system-theme";
 import { useTutorial } from "../components/TutorialOverlay";
 
 const FOCUS_OPTIONS = ["Discipline", "Fitness", "Study", "Recovery", "Confidence"] as const;
-const FOCUS_ICONS: Record<string, string> = { Discipline:"⚔️", Fitness:"💪", Study:"📚", Recovery:"🌙", Confidence:"🔥" };
+const FOCUS_ICONS: Record<string, string> = { Discipline:"D", Fitness:"F", Study:"S", Recovery:"R", Confidence:"C" };
 const FOCUS_DESC: Record<string, string> = {
   Discipline: "Build iron willpower and laser daily focus",
   Fitness: "Transform your body through consistent action",
@@ -42,7 +42,15 @@ export default function OnboardingScreen() {
   const glowAnim = useRef(new Animated.Value(0.4)).current;
   const styles = createStyles(theme);
 
-  useEffect(() => { animateIn(); }, [step]);
+  const animateIn = useCallback(() => {
+    fadeAnim.setValue(0); slideAnim.setValue(28);
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 420, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 420, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+    ]).start();
+  }, [fadeAnim, slideAnim]);
+
+  useEffect(() => { animateIn(); }, [animateIn, step]);
 
   useEffect(() => {
     const glowLoop = Animated.loop(Animated.sequence([
@@ -51,15 +59,7 @@ export default function OnboardingScreen() {
     ]));
     glowLoop.start();
     return () => glowLoop.stop();
-  }, []);
-
-  function animateIn() {
-    fadeAnim.setValue(0); slideAnim.setValue(28);
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 420, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 420, easing: Easing.out(Easing.ease), useNativeDriver: true }),
-    ]).start();
-  }
+  }, [glowAnim]);
 
   function goNext() {
     const idx = steps.indexOf(step);
@@ -104,11 +104,11 @@ export default function OnboardingScreen() {
               </Text>
               <View style={styles.featureList}>
                 {[
-                  ["⚡", "AI-powered daily challenges, tailored to you"],
-                  ["📊", "Real stat growth from real-world tasks"],
-                  ["🔥", "Streak system with XP multipliers up to ×2.0"],
-                  ["🏆", "Hunter class evolution — Warrior, Sage, Ranger, Guardian"],
-                  ["🔔", "Smart reminders before your quest timer expires"],
+                  ["01", "Daily challenges tailored to your current focus"],
+                  ["02", "Real stat growth from real-world tasks"],
+                  ["03", "Streak system with XP multipliers up to ×2.0"],
+                  ["04", "Class evolution through consistent progress"],
+                  ["05", "Smart reminders before your quest timer expires"],
                 ].map(([icon, text]) => (
                   <View key={text} style={styles.featureRow}>
                     <Text style={styles.featureIcon}>{icon}</Text>
@@ -167,7 +167,7 @@ export default function OnboardingScreen() {
                   return (
                     <Pressable key={opt} onPress={() => setSelectedFocuses(prev => prev.includes(opt) ? (prev.length > 1 ? prev.filter(f => f !== opt) : prev) : [...prev, opt])} style={[styles.focusCard, active && styles.focusCardActive]}>
                       <View style={styles.focusCardInner}>
-                        <Text style={styles.focusIcon}>{FOCUS_ICONS[opt]}</Text>
+                        <View style={styles.focusMark}><Text style={styles.focusIcon}>{FOCUS_ICONS[opt]}</Text></View>
                         <View style={styles.focusTextWrap}>
                           <Text style={[styles.focusName, active && styles.focusNameActive]}>{opt}</Text>
                           <Text style={styles.focusDesc}>{FOCUS_DESC[opt]}</Text>
@@ -210,7 +210,7 @@ export default function OnboardingScreen() {
               <View style={styles.howToCard}>
                 <Text style={styles.howToTitle}>🗡️  How it works</Text>
                 {[
-                  "Go to Challenges ⚡ and create your first challenge",
+                  "Go to Challenges and create your first challenge",
                   "Complete all 4 before the 24-hour timer expires",
                   "Claim your XP reward to level up",
                   "Build your streak to multiply XP (up to ×2.0)",
@@ -270,7 +270,8 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   focusCard: { backgroundColor: theme.panelStrong, borderRadius: 16, borderWidth: 1.5, borderColor: theme.border, overflow: "hidden" },
   focusCardActive: { borderColor: theme.cyan, backgroundColor: theme.chipBg },
   focusCardInner: { flexDirection: "row", alignItems: "flex-start", padding: 16, gap: 14 },
-  focusIcon: { fontSize: 26, marginTop: 2 },
+  focusMark: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: theme.chipBg, borderWidth: 1, borderColor: theme.border },
+  focusIcon: { color: theme.cyan, fontSize: 14, fontWeight: "900" },
   focusTextWrap: { flex: 1 },
   focusName: { fontSize: 17, fontWeight: "800", color: theme.text, marginBottom: 3 },
   focusNameActive: { color: theme.cyan },
