@@ -284,7 +284,7 @@ function PhotoViewer({ images, startIndex, onClose, onUpdateImage, onDeleteImage
   useEffect(() => {
     if (images.length === 0) { onClose(); return; }
     if (currentIdx >= images.length) setCurrentIdx(images.length - 1);
-  }, [images.length]);
+  }, [currentIdx, images.length, onClose]);
 
   const uri = images[currentIdx] ?? images[0];
 
@@ -438,10 +438,6 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
     if (!result.canceled) {
       setImages(prev => [...prev, { id: Date.now(), uri: result.assets[0].uri }]);
     }
-  }
-
-  function removeImageById(id: number) {
-    setImages(prev => prev.filter(img => img.id !== id));
   }
 
   function updateImage(idx: number, newUri: string) {

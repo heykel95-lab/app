@@ -143,6 +143,13 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
         </View>
       </Modal>
       <View style={[styles.outerShell, { backgroundColor: outerBg, borderColor: theme.borderSoft }]}>
+        <Pressable onPress={() => setShowAvatarPreview(true)} style={[styles.nameChip, { backgroundColor: theme.panelStrong, borderColor: theme.chipBorder }]}>
+          <View style={[styles.nameDot, { backgroundColor: theme.cyan }]}>
+            <Text style={styles.nameDotText}>{(name || "H").trim().slice(0, 1).toUpperCase()}</Text>
+          </View>
+          <Text numberOfLines={1} style={[styles.nameChipText, { color: theme.text }]}>{name || "Hunter"}</Text>
+        </Pressable>
+
         <Animated.View style={[styles.topRail, { backgroundColor: railColor, shadowColor: isLight ? "#7c3aed" : "#d946ef", opacity: railPulse }]} />
         <Animated.View style={[styles.bottomRail, { backgroundColor: railColor, shadowColor: isLight ? "#7c3aed" : "#d946ef", opacity: railPulse }]} />
 
@@ -236,6 +243,9 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
               <Text style={[styles.fatigueValue, { color: theme.text }]}>0</Text>
             </View>
           </View>
+          <Text style={[styles.xpMeta, { color: theme.textDim }]}>
+            TOTAL XP {xp} / NEXT {Math.max(0, xpForNext - xpIntoLevel)} XP
+          </Text>
 
           <View style={[styles.statsPanel, { backgroundColor: panelBg, borderColor: cyanSoft }]}>
             <View style={styles.statsCol}>
@@ -362,6 +372,10 @@ const styles = StyleSheet.create({
   avatarResetButton: { borderRadius: 13, borderWidth: 1, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
   avatarResetText: { fontWeight: "900", fontSize: 13 },
   outerShell: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 18, overflow: "hidden", borderWidth: 1 },
+  nameChip: { position: "absolute", top: 20, left: 20, zIndex: 5, maxWidth: 145, minHeight: 30, borderRadius: 999, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 4, paddingRight: 10, paddingVertical: 4 },
+  nameDot: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  nameDotText: { color: "#fff", fontSize: 11, fontWeight: "900" },
+  nameChipText: { fontSize: 11, fontWeight: "900", flexShrink: 1 },
   topRail: { position: "absolute", top: 10, left: 30, right: 30, height: 8, shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
   bottomRail: { position: "absolute", bottom: 10, left: 30, right: 30, height: 8, shadowOpacity: 1, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } },
   topRailCapLeft:     { position: "absolute", top: 10,    left: 22,  width: 12, height: 8, transform: [{ skewX: "-25deg" }] },
@@ -446,7 +460,8 @@ const styles = StyleSheet.create({
   identityJob: { fontSize: 22, fontWeight: "900", marginBottom: 8 },
   identityDivider: { width: "70%", height: 1, marginBottom: 8 },
   identityTitle: { fontSize: 13, lineHeight: 18 },
-  middlePanel: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 14, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 },
+  middlePanel: { borderWidth: 1, paddingHorizontal: 10, paddingVertical: 14, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 },
+  xpMeta: { textAlign: "center", fontSize: 10, fontWeight: "800", letterSpacing: 1.2, marginTop: -4, marginBottom: 12 },
   miniBlock: { flex: 1, marginRight: 10 },
   miniHeader: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
   miniLabel: { fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
