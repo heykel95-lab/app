@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Keyboard, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../../components/ScreenHeader";
 import { useSystemTheme } from "../../hooks/use-system-theme";
@@ -78,7 +79,7 @@ export default function QuestsScreen() {
   const [showPenaltyBurst, setShowPenaltyBurst] = useState(false);
   const [lastXpGained, setLastXpGained] = useState(40);
   const penaltyNotificationSentRef = useRef(false);
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const styles = createStyles(theme);
 
   useEffect(() => {

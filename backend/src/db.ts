@@ -2,7 +2,7 @@
  * Questwell Database — sql.js (pure JavaScript SQLite, no compilation needed)
  * Works on Windows, Mac, Linux without any build tools.
  */
-import initSqlJs, { Database as SqlJsDatabase } from "sql.js";
+import initSqlJs from "sql.js";
 import path from "path";
 import fs from "fs";
 
@@ -10,9 +10,6 @@ const DB_DIR  = process.env.DB_PATH ?? path.join(__dirname, "../../data");
 const DB_FILE = path.join(DB_DIR, "arise.db");
 
 if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
-
-// sql.js is async to initialise — we export a promise that resolves to the db
-let _db: SqlJsInstance;
 
 interface SqlJsInstance {
   run(sql: string, params?: any[]): void;

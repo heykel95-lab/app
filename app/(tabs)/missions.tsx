@@ -8,7 +8,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { Mission, MissionSection, Note, useGameStore } from "../../stores/game-store";
 import { scheduleMissionReminder, cancelMissionReminder } from "../../lib/notifications";

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform } from "react-native";
+import { Platform, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 
@@ -11,8 +11,8 @@ export default function TabsLayout() {
   const bottomInset = Math.max(insets.bottom, Platform.OS === "android" ? 10 : 18);
 
   const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) => {
-    function TabIcon({ color, size, focused }: { color: string; size: number; focused: boolean }) {
-      return <Ionicons name={focused ? active : name} size={size - 2} color={color} />;
+    function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
+      return <Ionicons name={focused ? active : name} size={size - 2} color={typeof color === "number" ? undefined : (color ?? undefined)} />;
     }
     return TabIcon;
   };

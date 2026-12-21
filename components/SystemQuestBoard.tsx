@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   },
 
   textureOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.08,
     backgroundColor: "transparent",
   },

@@ -114,11 +114,12 @@ process.on("exit", stopAll);
     console.warn("Could not confirm the tunnel from this computer yet; the phone usually reaches it anyway.");
   }
 
-  // Expo's own tunnel occasionally times out on the first try; start it once more if so.
+  // Expo's ngrok tunnel works without an Expo login (the newer Expo tunnel needs one).
+  // It occasionally times out on the first try; start it once more if so.
   const startExpo = (attempt) => {
     console.log(attempt === 1 ? "Starting Expo in tunnel mode (the first start can take a minute)..." : "Starting Expo again...");
     const startedAt = Date.now();
-    const expo = start("npx expo start --tunnel --clear", {
+    const expo = start("npx expo start --tunnel ngrok --clear", {
       stdio: "inherit",
       env: { ...process.env, EXPO_PUBLIC_ARISE_API_URL: apiUrl },
     });

@@ -26,8 +26,9 @@ import crypto from "crypto";
 import { v4 as uuid } from "uuid";
 import { getDb } from "../db";
 import { portableBackup } from "../progress-backup";
-const db = { prepare: (sql: string) => getDb().prepare(sql), exec: (sql: string) => getDb().exec(sql) };
 import { sendPasswordReset, sendWelcome, isEmailConfigured } from "../services/mailer";
+
+const db = { prepare: (sql: string) => getDb().prepare(sql), exec: (sql: string) => getDb().exec(sql) };
 
 export const socialRouter = Router();
 

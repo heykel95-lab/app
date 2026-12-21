@@ -2,7 +2,7 @@
 
 A habit app that works like a game. Pick what you want to work on, get four daily challenges, check them off, earn XP and level up. It also has a task planner with a calendar, notes for each day, monthly goals, an avatar you can customise, and friends you can share with.
 
-Built with Expo (React Native, SDK 54) and a small Node.js backend.
+Built with Expo (React Native, SDK 58) and a small Node.js backend.
 
 ## Project layout
 
@@ -21,7 +21,7 @@ docs/                Launch checklist
 
 ## Run it locally
 
-You need Node.js 20 or newer.
+You need Node.js 22.13+ or 24.3+ (SDK 58 does not support odd-numbered versions such as 23 or 25).
 
 1. Backend
    ```bash
@@ -50,7 +50,7 @@ npm run phone
 
 It starts the backend (if it is not running), opens a Cloudflare tunnel to it, and starts Expo in tunnel mode with that address. The phone then loads everything over the internet and works on any Wi-Fi or on mobile data. It needs `cloudflared` once (`winget install Cloudflare.cloudflared` on Windows). Press Ctrl+C to stop everything. The tunnel addresses change on every start, so scan the new QR code each time.
 
-Expo Go must match the project's SDK (54). If the Play Store version is newer, install Expo Go for SDK 54 from https://expo.dev/go.
+Expo Go must match the project's SDK (58), which is the current Play Store version. The script uses Expo's ngrok tunnel because the newer Expo tunnel needs a login to the project's Expo account.
 
 Without an OpenAI key, or when the account has no credit, the app falls back to its built-in challenge lists.
 

@@ -9,8 +9,9 @@ import React, {
   createContext, useCallback, useContext, useEffect, useRef, useState,
 } from "react";
 import {
-  Animated, Dimensions, Easing, InteractionManager, Pressable, Text, View,
+  Animated, Dimensions, Easing, Pressable, Text, View,
 } from "react-native";
+import { afterInteractions } from "../lib/after-interactions";
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
@@ -527,7 +528,7 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
     setIsAdvancing(false);
     setActive(false);
     const returnPath = returnPathRef.current;
-    InteractionManager.runAfterInteractions(() => {
+    afterInteractions(() => {
       if (!isMounted.current) return;
       try { router.replace(returnPath as any); } catch {}
     });
@@ -543,7 +544,7 @@ export function TutorialProvider({ children }: { children: React.ReactNode }) {
     }
     setIsAdvancing(true);
     const nextIdx = Math.min(idx + 1, STEPS.length - 1);
-    InteractionManager.runAfterInteractions(() => {
+    afterInteractions(() => {
       if (!isMounted.current) return;
       if (step.navigateTo) {
         try { router.replace(step.navigateTo as any); } catch {}

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, InteractionManager, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { afterInteractions } from "../../lib/after-interactions";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import PackAvatar from "../../components/PackAvatar";
@@ -54,7 +56,7 @@ export default function ProfileScreen() {
   const styles = createStyles(theme);
   const [showSettings, setShowSettings] = useState(false);
   const [avatarTab, setAvatarTab] = useState<AvatarTab>("identity");
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const [avatarStudioY, setAvatarStudioY] = useState(0);
   const [showAvatarPreview, setShowAvatarPreview] = useState(false);
   const avatarRotation = useRef(new Animated.Value(0)).current;
@@ -206,7 +208,7 @@ export default function ProfileScreen() {
             <Text style={styles.settingsLabel}>Optional tour</Text>
             <Pressable onPress={() => {
               setShowSettings(false);
-              setTimeout(() => InteractionManager.runAfterInteractions(startTutorial), 450);
+              setTimeout(() => afterInteractions(startTutorial), 450);
             }} style={styles.tutorialBtn}>
               <Ionicons name="refresh" size={16} color={theme.cyan} />
               <Text style={styles.tutorialBtnText}>Replay the tour</Text>

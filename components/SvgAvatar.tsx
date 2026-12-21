@@ -103,18 +103,18 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
   // Idle loop
   useEffect(() => {
     if (!animated) {
-      breath.value = 0; tilt.value = 0; sway.value = 0;
+      breath.set(0); tilt.set(0); sway.set(0);
       return;
     }
-    breath.value = withRepeat(withTiming(1, { duration: 1900, easing: sine }), -1, true);
-    tilt.value = withSequence(
-      withTiming(-1, { duration: 2300, easing: sine }),
-      withRepeat(withTiming(1, { duration: 4600, easing: sine }), -1, true),
-    );
-    sway.value = withDelay(420, withSequence(
+    breath.set(withRepeat(withTiming(1, { duration: 1900, easing: sine }), -1, true));
+    tilt.set(withSequence(
       withTiming(-1, { duration: 2300, easing: sine }),
       withRepeat(withTiming(1, { duration: 4600, easing: sine }), -1, true),
     ));
+    sway.set(withDelay(420, withSequence(
+      withTiming(-1, { duration: 2300, easing: sine }),
+      withRepeat(withTiming(1, { duration: 4600, easing: sine }), -1, true),
+    )));
     return () => { cancelAnimation(breath); cancelAnimation(tilt); cancelAnimation(sway); };
   }, [animated, breath, tilt, sway]);
 
@@ -125,7 +125,7 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
     const close = () => withSequence(withTiming(0.08, { duration: 70 }), withTiming(1, { duration: 120 }));
     const schedule = () => {
       timer = setTimeout(() => {
-        blink.value = Math.random() < 0.2 ? withSequence(close(), withDelay(90, close())) : close();
+        blink.set(Math.random() < 0.2 ? withSequence(close(), withDelay(90, close())) : close());
         schedule();
       }, 2500 + Math.random() * 3000);
     };
@@ -135,16 +135,16 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
 
   const playCheer = useCallback(() => {
     if (reduceMotion) {
-      happy.value = withSequence(withTiming(1, { duration: 120 }), withDelay(1100, withTiming(0, { duration: 200 })));
+      happy.set(withSequence(withTiming(1, { duration: 120 }), withDelay(1100, withTiming(0, { duration: 200 }))));
       return;
     }
-    happy.value = withSequence(withTiming(1, { duration: 140 }), withDelay(1000, withTiming(0, { duration: 260 })));
-    hop.value = withSequence(
+    happy.set(withSequence(withTiming(1, { duration: 140 }), withDelay(1000, withTiming(0, { duration: 260 }))));
+    hop.set(withSequence(
       withTiming(-8, { duration: 170, easing: Easing.out(Easing.quad) }),
       withTiming(0, { duration: 190, easing: Easing.in(Easing.quad) }),
       withTiming(-3, { duration: 110, easing: Easing.out(Easing.quad) }),
       withTiming(0, { duration: 120, easing: Easing.in(Easing.quad) }),
-    );
+    ));
   }, [reduceMotion, happy, hop]);
 
   useEffect(() => {

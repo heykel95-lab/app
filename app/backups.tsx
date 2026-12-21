@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,7 +20,7 @@ export default function BackupsScreen() {
   const ready = useStoreReady();
   const insets = useSafeAreaInsets();
   const s = styles(theme);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [user, setUser] = useState<SocialUser | null>(null);
   const [backup, setBackup] = useState<ProgressBackup | null>(null);
   const [recovery, setRecovery] = useState<ProgressBackup | null>(null);
