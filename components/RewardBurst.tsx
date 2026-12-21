@@ -125,7 +125,7 @@ export default function RewardBurst({ visible, xpGained, playerClass, avatar, st
 
           {/* Avatar */}
           <Animated.View style={{ opacity: exitFade, transform: [{ scale: avScale }], marginBottom: 20 }}>
-            <PackAvatar avatar={avatar} size={180} showAura playerClass={playerClass}/>
+            <PackAvatar avatar={avatar} size={180} showAura cheer playerClass={playerClass}/>
           </Animated.View>
 
           {/* XP */}

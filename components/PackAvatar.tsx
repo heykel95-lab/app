@@ -8,12 +8,14 @@ type Props = {
   size?: number;
   showAura?: boolean;
   playerClass?: string;
+  cheer?: boolean;
+  reactOnTap?: boolean;
 };
 
 /** The avatar portrait; its background colour follows the player's class. */
-function PackAvatarBase({ avatar, size = 160, showAura = true, playerClass: classProp }: Props) {
+function PackAvatarBase({ avatar, size = 160, showAura = true, playerClass: classProp, cheer, reactOnTap }: Props) {
   const storeClass = useGameStore((s) => s.playerClass);
-  return <SvgAvatar avatar={avatar} size={size} playerClass={classProp ?? storeClass} showAura={showAura} />;
+  return <SvgAvatar avatar={avatar} size={size} playerClass={classProp ?? storeClass} showAura={showAura} cheer={cheer} reactOnTap={reactOnTap} />;
 }
 
 export default memo(PackAvatarBase);

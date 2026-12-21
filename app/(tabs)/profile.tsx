@@ -96,7 +96,7 @@ export default function ProfileScreen() {
 
   const pill = (label: string, active: boolean, onPress: () => void, locked = false) => (
     <Pressable key={label} onPress={() => !locked && onPress()} style={[styles.choiceButton, active && styles.choiceButtonActive, locked && styles.choiceButtonLocked]}>
-      <Text style={[styles.choiceText, active && styles.choiceTextActive, locked && styles.choiceTextLocked]}>{label}{locked ? " Locked" : ""}</Text>
+      <Text style={[styles.choiceText, active && styles.choiceTextActive, locked && styles.choiceTextLocked]}>{label}</Text>
     </Pressable>
   );
 
@@ -240,7 +240,7 @@ export default function ProfileScreen() {
                     { transform: [{ perspective: 900 }, { rotateY: avatarRotateY }, { rotateX: avatarTiltX }] },
                   ]}
                 >
-                  <PackAvatar avatar={avatar} size={260} showAura />
+                  <PackAvatar avatar={avatar} size={260} showAura cheer />
                 </Animated.View>
               </View>
 
@@ -369,7 +369,8 @@ export default function ProfileScreen() {
               <Text style={styles.label}>Outfit</Text>
               <View style={styles.gridRow}>
                 {(avatar.gender === "female" ? femaleOutfitOptions : maleOutfitOptions).map((outfit) => {
-                  const locked = avatar.gender !== "female" && (outfit === "hunter" ? xp < 200 : outfit === "shadow" ? xp < 500 : false);
+                  const needsXp = avatar.gender !== "female" ? (outfit === "hunter" ? 200 : outfit === "shadow" ? 500 : 0) : 0;
+                  const locked = xp < needsXp;
                   return (
                     <Pressable
                       key={outfit}
@@ -378,6 +379,7 @@ export default function ProfileScreen() {
                     >
                       <View style={[styles.outfitStripe, { backgroundColor: outfitColors[outfit] }]} />
                       <Text style={[styles.swatchText, avatar.outfitStyle === outfit && styles.choiceTextActive, locked && styles.choiceTextLocked]}>{outfitStyleLabels[outfit]}</Text>
+                      {locked && <Text style={styles.outfitNeeds}>{needsXp} XP</Text>}
                     </Pressable>
                   );
                 })}
@@ -388,9 +390,8 @@ export default function ProfileScreen() {
           {avatarTab === "path" && (
             !classQuestUnlocked ? (
               <View style={styles.lockedBox}>
-                <Ionicons name="lock-closed-outline" size={24} color={theme.textMuted} />
-                <Text style={styles.lockedTitle}>Class Path Locked</Text>
-                <Text style={styles.lockedDesc}>Reach 120 XP to unlock your class evolution.</Text>
+                <Text style={styles.lockedTitle}>Classes open at 120 XP</Text>
+                <Text style={styles.lockedDesc}>Keep finishing challenges. Your class will match what you train most.</Text>
                 <View style={styles.lockedProgress}>
                   <View style={[styles.lockedFill, { width: `${Math.min(100, (xp / 120) * 100)}%` }]} />
                 </View>
@@ -512,6 +513,7 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   lockedProgress: { width: "100%", height: 8, backgroundColor: theme.border, borderRadius: 999, overflow: "hidden", marginBottom: 8 },
   lockedFill: { height: "100%", backgroundColor: theme.cyan, borderRadius: 999 },
   lockedXp: { color: theme.textMuted, fontSize: 13 },
+  outfitNeeds: { color: theme.textMuted, fontSize: 11, marginLeft: "auto" },
   classInfo: { color: theme.textMuted, fontSize: 14, lineHeight: 20, marginBottom: 14 },
   hl: { color: theme.cyan, fontWeight: "700" },
   classGrid: { gap: 10 },

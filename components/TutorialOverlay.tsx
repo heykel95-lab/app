@@ -59,7 +59,7 @@ const STEPS: TutStep[] = [
   {
     id: "generate",
     title: "Create your challenges",
-    desc: "Lock the challenges you like and create new ones for the rest.",
+    desc: "Write your own challenges or let Generate suggest new ones.",
     chainActive: 1,
     screen: "generate",
     cta: "Next",

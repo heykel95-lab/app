@@ -40,7 +40,7 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
     <View style={styles.card}>
       <View style={styles.topRow}>
         <Pressable onPress={() => setPreview(true)} accessibilityLabel="View avatar" style={({ pressed }) => [styles.avatarBox, pressed && { opacity: 0.85 }]}>
-          <PackAvatar avatar={avatar} size={88} showAura={false} playerClass={playerClass} />
+          <PackAvatar avatar={avatar} size={88} playerClass={playerClass} />
         </Pressable>
         <View style={styles.identity}>
           <Text numberOfLines={1} style={styles.name}>{displayName}</Text>
@@ -104,7 +104,7 @@ export default function StatusWindow({ level, name, playerClass, xp, avatar, sta
                 <Ionicons name="close" size={22} color={theme.textMuted} />
               </Pressable>
             </View>
-            <PackAvatar avatar={avatar} size={220} showAura playerClass={playerClass} />
+            <PackAvatar avatar={avatar} size={220} showAura cheer reactOnTap playerClass={playerClass} />
           </Pressable>
         </Pressable>
       </Modal>

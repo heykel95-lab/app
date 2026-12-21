@@ -40,6 +40,18 @@ You need Node.js 20 or newer.
 
 Find your PC's IP with `ipconfig` (Windows). If the phone shows "Network request failed", the IP in `.env` is usually out of date.
 
+### Phone on another network, or Wi-Fi that isolates devices
+
+Some Wi-Fi networks (guest networks, many shared flats) block devices from reaching each other, so the phone cannot load the app from the PC even on the same Wi-Fi. In that case run
+
+```bash
+npm run phone
+```
+
+It starts the backend (if it is not running), opens a Cloudflare tunnel to it, and starts Expo in tunnel mode with that address. The phone then loads everything over the internet and works on any Wi-Fi or on mobile data. It needs `cloudflared` once (`winget install Cloudflare.cloudflared` on Windows). Press Ctrl+C to stop everything. The tunnel addresses change on every start, so scan the new QR code each time.
+
+Expo Go must match the project's SDK (54). If the Play Store version is newer, install Expo Go for SDK 54 from https://expo.dev/go.
+
 Without an OpenAI key, or when the account has no credit, the app falls back to its built-in challenge lists.
 
 ## Checks

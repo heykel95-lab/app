@@ -1,10 +1,19 @@
 /**
  * SvgAvatar: flat-illustration portrait (head and shoulders) for ARISE.
  * Canvas: 200 x 280. Every option in AvatarConfig changes the drawing.
+ *
+ * The portrait is drawn in layers (back hair, body, head, eyes, mouth) so each
+ * part can move on its own: the body breathes, the head bobs and tilts, long
+ * hair sways a moment behind the head, the eyes blink at random, and a "cheer"
+ * reaction closes the eyes into a smile and makes the avatar hop.
  */
 
-import React, { memo, useEffect, useId, useRef } from "react";
-import { Animated, Easing, View } from "react-native";
+import React, { memo, useCallback, useEffect, useId } from "react";
+import { Pressable, View } from "react-native";
+import Animated, {
+  cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue,
+  withDelay, withRepeat, withSequence, withTiming,
+} from "react-native-reanimated";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { AvatarConfig } from "../constants/avatar-pack";
 
@@ -50,33 +59,120 @@ const CLASS_BG: Record<string, [string, string]> = {
   Shadow:     ["#9a83d9", "#33285f"],
 };
 
-type Props = { avatar: AvatarConfig; size?: number; playerClass?: string; showAura?: boolean };
+type Props = {
+  avatar: AvatarConfig;
+  size?: number;
+  playerClass?: string;
+  /** Idle motion: breathing, head movement and blinking. On by default. */
+  showAura?: boolean;
+  /** Play the happy reaction once when the avatar appears (rewards, previews). */
+  cheer?: boolean;
+  /** Play the happy reaction when the avatar is tapped. */
+  reactOnTap?: boolean;
+};
 
-function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAura = true }: Props) {
+// Pivot points, as percentages of the canvas, for the layer transforms.
+const NECK_ORIGIN = `50% ${(166 / H) * 100}%`;
+const CROWN_ORIGIN = `50% ${(60 / H) * 100}%`;
+const EYE_ORIGIN = `50% ${(114 / H) * 100}%`;
+const FEET_ORIGIN = "50% 100%";
+
+const sine = Easing.inOut(Easing.sin);
+
+function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAura = true, cheer = false, reactOnTap = false }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const skin = SKIN[avatar.skinTone] ?? SKIN.light;
   const hair = HAIR[avatar.hairColor] ?? HAIR.black;
   const eye = EYES[avatar.eyeColor ?? "brown"] ?? EYES.brown;
   const outfit = OUTFIT[avatar.outfitStyle] ?? OUTFIT.starter;
   const female = (avatar.gender ?? "male") === "female";
+  const beard = female ? "none" : avatar.beardStyle;
   const [bgTop, bgBottom] = CLASS_BG[playerClass] ?? CLASS_BG.Unawakened;
 
-  // Gentle breathing motion, only where the avatar is shown large.
-  const float = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReducedMotion();
+  const animated = showAura && !reduceMotion;
+  const k = size / W; // canvas units to pixels
+
+  const breath = useSharedValue(0); // 0..1, body and head rise
+  const tilt = useSharedValue(0); // -1..1, head tilt
+  const sway = useSharedValue(0); // -1..1, back hair, a moment behind the head
+  const blink = useSharedValue(1); // 1 open, ~0 closed
+  const happy = useSharedValue(0); // 0..1, smile and closed eyes
+  const hop = useSharedValue(0); // canvas units, negative is up
+
+  // Idle loop
   useEffect(() => {
-    if (!showAura) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(float, { toValue: -3, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(float, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [showAura, float]);
+    if (!animated) {
+      breath.value = 0; tilt.value = 0; sway.value = 0;
+      return;
+    }
+    breath.value = withRepeat(withTiming(1, { duration: 1900, easing: sine }), -1, true);
+    tilt.value = withSequence(
+      withTiming(-1, { duration: 2300, easing: sine }),
+      withRepeat(withTiming(1, { duration: 4600, easing: sine }), -1, true),
+    );
+    sway.value = withDelay(420, withSequence(
+      withTiming(-1, { duration: 2300, easing: sine }),
+      withRepeat(withTiming(1, { duration: 4600, easing: sine }), -1, true),
+    ));
+    return () => { cancelAnimation(breath); cancelAnimation(tilt); cancelAnimation(sway); };
+  }, [animated, breath, tilt, sway]);
+
+  // Random blinks every 2.5 to 5.5 seconds, sometimes twice in a row
+  useEffect(() => {
+    if (!animated) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const close = () => withSequence(withTiming(0.08, { duration: 70 }), withTiming(1, { duration: 120 }));
+    const schedule = () => {
+      timer = setTimeout(() => {
+        blink.value = Math.random() < 0.2 ? withSequence(close(), withDelay(90, close())) : close();
+        schedule();
+      }, 2500 + Math.random() * 3000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [animated, blink]);
+
+  const playCheer = useCallback(() => {
+    if (reduceMotion) {
+      happy.value = withSequence(withTiming(1, { duration: 120 }), withDelay(1100, withTiming(0, { duration: 200 })));
+      return;
+    }
+    happy.value = withSequence(withTiming(1, { duration: 140 }), withDelay(1000, withTiming(0, { duration: 260 })));
+    hop.value = withSequence(
+      withTiming(-8, { duration: 170, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 190, easing: Easing.in(Easing.quad) }),
+      withTiming(-3, { duration: 110, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 120, easing: Easing.in(Easing.quad) }),
+    );
+  }, [reduceMotion, happy, hop]);
+
+  useEffect(() => {
+    if (!cheer) return;
+    const t = setTimeout(playCheer, 350);
+    return () => clearTimeout(t);
+  }, [cheer, playCheer]);
+
+  // The body stays on the bottom edge and stretches up during a hop; the head rises with it.
+  const bodyStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: 1 + 0.014 * breath.value - 0.005 * hop.value }, { scaleX: 1 + 0.005 * breath.value }],
+  }));
+  const headStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (hop.value - 1.8 * breath.value) * k }, { rotate: `${1.6 * tilt.value}deg` }],
+  }));
+  const hairSwayStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${1.3 * sway.value}deg` }] }));
+  const eyesStyle = useAnimatedStyle(() => ({ opacity: 1 - happy.value, transform: [{ scaleY: blink.value }] }));
+  const mouthStyle = useAnimatedStyle(() => ({ opacity: 1 - happy.value }));
+  const happyStyle = useAnimatedStyle(() => ({ opacity: happy.value }));
 
   const svgH = size * (H / W);
   const bgId = `bg${uid}`;
+  const layer = { position: "absolute" as const, left: 0, top: 0, width: size, height: svgH };
+  const canvas = (children: React.ReactNode) => (
+    <Svg width={size} height={svgH} viewBox={`0 0 ${W} ${H}`}>{children}</Svg>
+  );
 
-  return (
+  const portrait = (
     <View style={{ width: size, height: svgH, borderRadius: size * 0.1, overflow: "hidden" }}>
       <Svg width={size} height={svgH} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute" }}>
         <Defs>
@@ -89,20 +185,59 @@ function SvgAvatarBase({ avatar, size = 160, playerClass = "Unawakened", showAur
         <Circle cx={100} cy={118} r={84} fill="#ffffff" opacity={0.1} />
         <Circle cx={100} cy={118} r={60} fill="#ffffff" opacity={0.08} />
       </Svg>
-      <Animated.View style={{ position: "absolute", width: size, height: svgH, transform: [{ translateY: float }] }}>
-        <Svg width={size} height={svgH} viewBox={`0 0 ${W} ${H}`}>
-          <HairBack style={avatar.hairStyle} hair={hair} female={female} />
-          <Neck skin={skin} />
-          <Body style={avatar.outfitStyle} outfit={outfit} skin={skin} female={female} />
-          <Ears skin={skin} />
-          <Head face={avatar.faceType} skin={skin} female={female} />
-          {!female && avatar.beardStyle === "full_1" && <FullBeard hair={hair} skin={skin} />}
-          {!female && avatar.beardStyle === "short_1" && <Goatee hair={hair} skin={skin} />}
-          <Face skin={skin} eye={eye} brow={hair.brow} female={female} />
-          <HairFront style={avatar.hairStyle} hair={hair} />
-        </Svg>
-      </Animated.View>
+
+      <View style={layer}>
+        {/* Back hair: follows the head, then sways a little on its own */}
+        <Animated.View style={[layer, { transformOrigin: NECK_ORIGIN }, headStyle]}>
+          <Animated.View style={[layer, { transformOrigin: CROWN_ORIGIN }, hairSwayStyle]}>
+            {canvas(<HairBack style={avatar.hairStyle} hair={hair} female={female} />)}
+          </Animated.View>
+        </Animated.View>
+
+        <Animated.View style={[layer, { transformOrigin: FEET_ORIGIN }, bodyStyle]}>
+          {canvas(
+            <G>
+              <Neck skin={skin} />
+              <Body style={avatar.outfitStyle} outfit={outfit} skin={skin} female={female} />
+            </G>,
+          )}
+        </Animated.View>
+
+        <Animated.View style={[layer, { transformOrigin: NECK_ORIGIN }, headStyle]}>
+          {canvas(
+            <G>
+              <Ears skin={skin} />
+              <Head face={avatar.faceType} skin={skin} female={female} />
+              {beard === "full_1" && <FullBeard hair={hair} skin={skin} />}
+              {beard === "short_1" && <Goatee hair={hair} skin={skin} />}
+              <FaceFeatures skin={skin} brow={hair.brow} female={female} />
+              <HairFront style={avatar.hairStyle} hair={hair} />
+            </G>,
+          )}
+          <Animated.View style={[layer, { transformOrigin: EYE_ORIGIN }, eyesStyle]}>
+            {canvas(
+              <G>
+                <Eye x={84} y={114} color={eye} female={female} flip />
+                <Eye x={116} y={114} color={eye} female={female} flip={false} />
+              </G>,
+            )}
+          </Animated.View>
+          <Animated.View style={[layer, mouthStyle]}>
+            {canvas(<Mouth skin={skin} female={female} />)}
+          </Animated.View>
+          <Animated.View style={[layer, happyStyle]} pointerEvents="none">
+            {canvas(<HappyFace female={female} />)}
+          </Animated.View>
+        </Animated.View>
+      </View>
     </View>
+  );
+
+  if (!reactOnTap) return portrait;
+  return (
+    <Pressable onPress={playCheer} accessibilityRole="button" accessibilityLabel="Avatar">
+      {portrait}
+    </Pressable>
   );
 }
 
@@ -165,29 +300,45 @@ function Eye({ x, y, color, female, flip }: { x: number; y: number; color: strin
   );
 }
 
-function Face({ skin, eye, brow, female }: { skin: Skin; eye: string; brow: string; female: boolean }) {
+function FaceFeatures({ skin, brow, female }: { skin: Skin; brow: string; female: boolean }) {
   return (
     <G>
       {/* Brows */}
       <Path d={female ? "M 74 101 Q 83 96 92 99.5" : "M 73 102 Q 83 97 93 100"} stroke={brow} strokeWidth={female ? 2.8 : 3.6} fill="none" strokeLinecap="round" />
       <Path d={female ? "M 108 99.5 Q 117 96 126 101" : "M 107 100 Q 117 97 127 102"} stroke={brow} strokeWidth={female ? 2.8 : 3.6} fill="none" strokeLinecap="round" />
-      {/* Eyes */}
-      <Eye x={84} y={114} color={eye} female={female} flip />
-      <Eye x={116} y={114} color={eye} female={female} flip={false} />
       {/* Cheeks */}
       <Ellipse cx={74} cy={134} rx={8} ry={4.5} fill="#f08a80" opacity={female ? 0.26 : 0.14} />
       <Ellipse cx={126} cy={134} rx={8} ry={4.5} fill="#f08a80" opacity={female ? 0.26 : 0.14} />
       {/* Nose */}
       <Path d="M 101 119 Q 98.5 128 98 131 Q 100 134 103.5 132.5" stroke={skin.shade} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Mouth: a calm, closed smile */}
-      {female ? (
-        <G>
-          <Path d="M 91 145 Q 100 141.5 109 145 Q 100 152.5 91 145 Z" fill={skin.lipFill} />
-          <Path d="M 91 145 Q 100 148.5 109 145" stroke={skin.lip} strokeWidth={1.6} fill="none" strokeLinecap="round" />
-        </G>
-      ) : (
-        <Path d="M 91 145 Q 100 151 109 145" stroke={skin.lip} strokeWidth={2.6} fill="none" strokeLinecap="round" />
-      )}
+    </G>
+  );
+}
+
+/** A calm, closed smile. */
+function Mouth({ skin, female }: { skin: Skin; female: boolean }) {
+  return female ? (
+    <G>
+      <Path d="M 91 145 Q 100 141.5 109 145 Q 100 152.5 91 145 Z" fill={skin.lipFill} />
+      <Path d="M 91 145 Q 100 148.5 109 145" stroke={skin.lip} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+    </G>
+  ) : (
+    <Path d="M 91 145 Q 100 151 109 145" stroke={skin.lip} strokeWidth={2.6} fill="none" strokeLinecap="round" />
+  );
+}
+
+/** Smiling eyes, an open laugh and warmer cheeks, shown during a reaction. */
+function HappyFace({ female }: { female: boolean }) {
+  const lash = "#2a2430";
+  return (
+    <G>
+      <Path d="M 76.5 116 Q 84 106.5 91.5 116" stroke={lash} strokeWidth={female ? 3 : 2.8} fill="none" strokeLinecap="round" />
+      <Path d="M 108.5 116 Q 116 106.5 123.5 116" stroke={lash} strokeWidth={female ? 3 : 2.8} fill="none" strokeLinecap="round" />
+      <Ellipse cx={74} cy={131} rx={8.5} ry={4.8} fill="#f07a72" opacity={0.38} />
+      <Ellipse cx={126} cy={131} rx={8.5} ry={4.8} fill="#f07a72" opacity={0.38} />
+      <Path d="M 89 143 Q 100 141 111 143 Q 110 157 100 158 Q 90 157 89 143 Z" fill="#5b2430" />
+      <Path d="M 90.5 143.6 Q 100 142 109.5 143.6 L 109 146.6 Q 100 145.6 91 146.6 Z" fill="#ffffff" />
+      <Path d="M 93.5 152.5 Q 100 148 106.5 152.5 Q 104 157 100 157 Q 96 157 93.5 152.5 Z" fill="#e07a7a" />
     </G>
   );
 }

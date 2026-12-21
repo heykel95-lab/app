@@ -38,7 +38,7 @@ function fitToCount(values: string[], count: number) {
   return next;
 }
 
-function fitLocks(values: boolean[], count: number) {
+function fitFlags(values: boolean[], count: number) {
   const next = values.slice(0, count);
   while (next.length < count) next.push(false);
   return next;
@@ -68,8 +68,8 @@ export default function QuestsScreen() {
   const [optionalNote, setOptionalNote] = useState("");
   // questEdits: what's shown in each slot text field
   const [questEdits, setQuestEdits] = useState<string[]>(Array(dailyQuestCount).fill(""));
-  // lockedSlots: true = user wants to keep this quest, don't replace with AI
-  const [lockedSlots, setLockedSlots] = useState<boolean[]>(Array(dailyQuestCount).fill(false));
+  // ownSlots: true = the user wrote this challenge, so Generate keeps it
+  const [ownSlots, setOwnSlots] = useState<boolean[]>(Array(dailyQuestCount).fill(false));
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
@@ -103,7 +103,7 @@ export default function QuestsScreen() {
 
   useEffect(() => {
     setQuestEdits((current) => fitToCount(current, dailyQuestCount));
-    setLockedSlots((current) => fitLocks(current, dailyQuestCount));
+    setOwnSlots((current) => fitFlags(current, dailyQuestCount));
   }, [dailyQuestCount]);
 
   useEffect(() => {
@@ -149,9 +149,6 @@ export default function QuestsScreen() {
   function toggleStyle(style: string) {
     setSelectedStyles((prev) => prev.includes(style) ? prev.filter((s) => s !== style) : [...prev, style]);
   }
-  function toggleLock(index: number) {
-    setLockedSlots((prev) => prev.map((l, i) => i === index ? !l : l));
-  }
   function saveSlotEdit(index: number) {
     setEditingSlot(null);
     Keyboard.dismiss();
@@ -163,43 +160,40 @@ export default function QuestsScreen() {
     const focusString = selectedFocuses.join(", ");
     setSystemFocus(focusString);
     const slotTexts = fitToCount(questEdits, dailyQuestCount);
-    const slotLocks = fitLocks(lockedSlots, dailyQuestCount);
-
-    // Locked slots = keep existing quest. Unlocked = ask AI.
-    const lockedTitles = slotTexts
-      .map((q, i) => slotLocks[i] ? q.trim() : "")
+    // Challenges the user wrote stay; every other slot gets a new suggestion.
+    const slotKeep = fitFlags(ownSlots, dailyQuestCount).map((own, i) => own && slotTexts[i].trim().length > 0);
+    const keptTitles = slotTexts
+      .map((q, i) => slotKeep[i] ? q.trim() : "")
       .filter((q) => q.length > 0 && isSensibleQuestTitle(q));
 
-    const unlockedCount = slotLocks.filter((l) => !l).length;
+    const freshCount = slotKeep.filter((k) => !k).length;
 
     try {
       let finalQuests: string[];
 
-      if (unlockedCount === 0) {
-        // All 4 locked — keep everything
+      if (freshCount === 0) {
+        // Every slot was written by the user: save them as today's challenges
         finalQuests = slotTexts.map((q) => q.trim());
-        setAiMessage("All slots locked — challenges unchanged.");
+        setAiMessage("Your challenges are saved.");
       } else {
-        // Generate only for unlocked slots
         const generated = await generateAiDailyQuestSuggestions({
           focus: composedFocus || focusString,
           styles: selectedStyles,
           note: optionalNote.trim() || undefined,
-          userProvidedTitles: lockedTitles,  // let AI know what's already locked so it avoids duplicates
-          count: unlockedCount,
+          userProvidedTitles: keptTitles, // so the suggestions do not repeat them
+          count: freshCount,
           userName: profile.name || undefined,
         });
 
-        // Merge: locked slots keep their value, unlocked get AI
         let aiIdx = 0;
         finalQuests = slotTexts.map((q, i) => {
-          if (slotLocks[i]) return q.trim();
+          if (slotKeep[i]) return q.trim();
           return generated[aiIdx++] ?? q.trim();
         });
 
-        const lockedCount = dailyQuestCount - unlockedCount;
-        if (lockedCount > 0) {
-          setAiMessage(`${lockedCount} quest${lockedCount > 1 ? "s" : ""} kept · ${unlockedCount} refreshed.`);
+        const keptCount = dailyQuestCount - freshCount;
+        if (keptCount > 0) {
+          setAiMessage(`Kept your ${keptCount} challenge${keptCount > 1 ? "s" : ""}, ${freshCount} new.`);
         } else {
           setAiMessage(backendOnline ? "Challenges generated for you." : "Using smart suggestions.");
         }
@@ -211,8 +205,8 @@ export default function QuestsScreen() {
       setQuestEdits(finalQuests);
       Keyboard.dismiss();
     } catch {
-      // Fallback: keep locked, use local for unlocked
-      const slots = slotTexts.map((q, i) => slotLocks[i] ? q.trim() : "").filter(Boolean);
+      // Fallback: keep the user's own challenges, fill the rest locally
+      const slots = slotTexts.map((q, i) => slotKeep[i] ? q.trim() : "").filter(Boolean);
       if (slots.length) setManualDailyChallenges(focusString, slots);
       else fillDailyChallengesWithSuggestions(focusString, []);
       setAiMessage("Using local suggestions.");
@@ -311,7 +305,7 @@ export default function QuestsScreen() {
                         const next = dailyQuestCount - 1;
                         setDailyQuestCount(next);
                         setQuestEdits(q => fitToCount(q, next));
-                        setLockedSlots(l => fitLocks(l, next));
+                        setOwnSlots(l => fitFlags(l, next));
                       }
                     }} style={styles.countBtn}>
                       <Text style={styles.countBtnText}>−</Text>
@@ -322,7 +316,7 @@ export default function QuestsScreen() {
                         const next = dailyQuestCount + 1;
                         setDailyQuestCount(next);
                         setQuestEdits(q => fitToCount(q, next));
-                        setLockedSlots(l => fitLocks(l, next));
+                        setOwnSlots(l => fitFlags(l, next));
                       }
                     }} style={styles.countBtn}>
                       <Text style={styles.countBtnText}>+</Text>
@@ -337,22 +331,24 @@ export default function QuestsScreen() {
               </View>
 
               {/* Quest slots */}
-              <Text style={styles.slotsHint}>Hold a challenge to edit. Lock any item you want to keep.</Text>
+              <Text style={styles.slotsHint}>Hold a challenge to write your own. Generate keeps yours and refreshes the rest.</Text>
               {Array.from({ length: dailyQuestCount }, (_, i) => i).map((i) => {
                 const slotText = questEdits[i] ?? "";
-                const slotLocked = lockedSlots[i] ?? false;
                 const slotChallenge = dailyChallenges[i] ?? null;
                 return (
-                <View key={i} style={[styles.questSlot, { borderLeftColor: SLOT_COLORS[i % SLOT_COLORS.length] }, slotLocked && styles.questSlotLocked]}>
+                <View key={i} style={[styles.questSlot, { borderLeftColor: SLOT_COLORS[i % SLOT_COLORS.length] }]}>
                   {editingSlot === i ? (
                     <TextInput
                       value={slotText}
-                      onChangeText={(t) => setQuestEdits((prev) => { const next = [...prev]; next[i] = t; return next; })}
+                      onChangeText={(t) => {
+                        setQuestEdits((prev) => { const next = [...prev]; next[i] = t; return next; });
+                        setOwnSlots((prev) => { const next = fitFlags(prev, dailyQuestCount); next[i] = t.trim().length > 0; return next; });
+                      }}
                       onSubmitEditing={() => saveSlotEdit(i)}
                       onBlur={() => saveSlotEdit(i)}
                       autoFocus
                       returnKeyType="done"
-                      placeholder={`Quest ${i + 1} · leave blank for AI`}
+                      placeholder={`Challenge ${i + 1} · leave blank for a suggestion`}
                       placeholderTextColor={theme.textDim}
                       style={styles.slotInput}
                       onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220)}
@@ -363,7 +359,7 @@ export default function QuestsScreen() {
                       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220);
                     }} style={styles.slotPressable}>
                       <Text style={[styles.slotText, !slotText && styles.slotPlaceholder]} numberOfLines={2}>
-                        {slotText || `Quest ${i + 1} · hold to edit`}
+                        {slotText || `Challenge ${i + 1} · hold to edit`}
                       </Text>
                       <View style={styles.slotActions}>
                         {slotChallenge && (
@@ -371,9 +367,6 @@ export default function QuestsScreen() {
                             {slotChallenge.done && <Text style={styles.checkMark}>✓</Text>}
                           </Pressable>
                         )}
-                        <Pressable onPress={() => toggleLock(i)} style={[styles.lockBtn, slotLocked && styles.lockBtnActive]}>
-                          <Ionicons name={slotLocked ? "lock-closed" : "lock-open-outline"} size={14} color={slotLocked ? theme.cyan : theme.textMuted}/>
-                        </Pressable>
                       </View>
                     </Pressable>
                   )}
@@ -477,7 +470,6 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   countNum: { color: theme.text, fontWeight: "700", fontSize: 16, minWidth: 20, textAlign: "center" },
   slotsHint: { color: theme.textDim, fontSize: 12, marginBottom: 8 },
   questSlot: { borderLeftWidth: 3, borderRadius: 10, marginBottom: 8, backgroundColor: theme.panelStrong, borderWidth: 1, borderColor: theme.borderSoft, overflow: "hidden" },
-  questSlotLocked: { borderColor: theme.cyan, backgroundColor: (theme.mode as string) === "light" ? "rgba(2,132,199,0.04)" : "rgba(103,232,249,0.06)" },
   slotPressable: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 11, gap: 8 },
   slotText: { flex: 1, color: theme.text, fontSize: 14, lineHeight: 20 },
   slotPlaceholder: { color: theme.textDim },
@@ -486,9 +478,6 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   slotCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: theme.blue, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   slotCheckDone: { backgroundColor: theme.success, borderColor: theme.success },
   checkMark: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  lockBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.chipBg, borderWidth: 1, borderColor: theme.chipBorder },
-  lockBtnActive: { backgroundColor: (theme.mode as string) === "light" ? "rgba(2,132,199,0.12)" : "rgba(103,232,249,0.12)", borderColor: theme.cyan },
-  lockBtnText: { fontSize: 13 },
   aiMsg: { color: theme.textMuted, fontSize: 12, marginBottom: 8, textAlign: "center" },
   generateBtn: { backgroundColor: theme.blue, borderRadius: 12, paddingVertical: 13, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   generateBtnInline: { backgroundColor: theme.blue, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
