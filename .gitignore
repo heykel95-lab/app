@@ -14,3 +14,6 @@ backend/dist/
 
 expo-env.d.ts
 # @end expo-cli
+# Local app database (user accounts) and generated files
+data/*.db
+expo-qr.svg
