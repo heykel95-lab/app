@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Alert, Animated, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSystemTheme } from "../hooks/use-system-theme";
+import { fonts } from "../constants/typography";
 import { useGameStore } from "../stores/game-store";
 
 const GOAL_COLORS = [
@@ -382,19 +383,19 @@ const st = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   toastTitle: { fontWeight: "700", fontSize: 14 },
   toastText: { color: theme.text, fontSize: 12, opacity: 0.8 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 14, marginBottom: 12 },
-  headerTitle: { color: theme.cyan, fontSize: 11, fontWeight: "700", letterSpacing: 0.3 },
-  headerSub: { color: theme.textDim, fontSize: 11, lineHeight: 16, marginTop: 2 },
+  headerTitle: { color: theme.text, fontSize: 18, fontFamily: fonts.bold, letterSpacing: -0.2 },
+  headerSub: { color: theme.textMuted, fontSize: 13, lineHeight: 18, marginTop: 2 },
   addButton: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.chipBg, borderWidth: 1, borderColor: theme.chipBorder, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  addButtonText: { color: theme.cyan, fontWeight: "700", fontSize: 13 },
-  overviewCard: { backgroundColor: theme.panelStrong, borderRadius: 18, borderWidth: 1, borderColor: theme.borderStrong, padding: 14, marginBottom: 12 },
+  addButtonText: { color: theme.glow, fontFamily: fonts.bold, fontSize: 13 },
+  overviewCard: { backgroundColor: theme.panel, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20, marginBottom: 12, boxShadow: theme.shadow },
   overviewTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 },
-  overviewLabel: { color: theme.cyan, fontSize: 9, fontWeight: "700", letterSpacing: 0.3, marginBottom: 4 },
-  overviewTitle: { color: theme.text, fontSize: 18, fontWeight: "700" },
+  overviewLabel: { color: theme.glow, fontSize: 12, fontFamily: fonts.semibold, marginBottom: 4 },
+  overviewTitle: { color: theme.text, fontSize: 18, fontFamily: fonts.bold, letterSpacing: -0.2 },
   overviewBadge: { minWidth: 70, alignItems: "center", borderRadius: 14, borderWidth: 1, borderColor: theme.chipBorder, backgroundColor: theme.chipBg, paddingVertical: 8, paddingHorizontal: 10 },
-  overviewBadgeValue: { color: theme.text, fontSize: 14, fontWeight: "700" },
-  overviewBadgeLabel: { color: theme.textDim, fontSize: 9, fontWeight: "700", marginTop: 1 },
+  overviewBadgeValue: { color: theme.text, fontSize: 16, fontFamily: fonts.extrabold },
+  overviewBadgeLabel: { color: theme.textMuted, fontSize: 11, fontFamily: fonts.medium, marginTop: 1 },
   overviewTrack: { height: 7, borderRadius: 999, overflow: "hidden", backgroundColor: theme.borderSoft, marginBottom: 10 },
-  overviewFill: { height: "100%", borderRadius: 999, backgroundColor: theme.cyan },
+  overviewFill: { height: "100%", borderRadius: 999, backgroundColor: theme.glow },
   overviewMetaRow: { marginBottom: 10 },
   overviewMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
   overviewMetaText: { color: theme.textMuted, fontSize: 12, flex: 1 },
@@ -406,8 +407,8 @@ const st = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   summary: { flexDirection: "row", alignItems: "center", backgroundColor: theme.panelSoft, borderRadius: 16, borderWidth: 1, borderColor: theme.borderSoft, paddingVertical: 14, marginBottom: 12 },
   summaryItem: { flex: 1, alignItems: "center" },
   summaryDivider: { width: 1, height: 28, backgroundColor: theme.borderSoft },
-  summaryValue: { color: theme.text, fontSize: 20, fontWeight: "700" },
-  summaryLabel: { color: theme.textDim, fontSize: 10, fontWeight: "700", letterSpacing: 0.3, marginTop: 2 },
+  summaryValue: { color: theme.text, fontSize: 22, fontFamily: fonts.extrabold },
+  summaryLabel: { color: theme.textMuted, fontSize: 12, fontFamily: fonts.medium, marginTop: 2 },
   empty: { backgroundColor: theme.panelSoft, borderRadius: 16, borderWidth: 1, borderColor: theme.borderSoft, padding: 28, alignItems: "center" },
   emptyIcon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: theme.borderStrong, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   emptyTitle: { color: theme.text, fontWeight: "700", fontSize: 16, marginBottom: 4 },

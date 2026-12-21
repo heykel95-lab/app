@@ -13,6 +13,7 @@ import { useSystemTheme } from "../../hooks/use-system-theme";
 import { Mission, MissionSection, Note, useGameStore } from "../../stores/game-store";
 import { scheduleMissionReminder, cancelMissionReminder } from "../../lib/notifications";
 import ScreenHeader from "../../components/ScreenHeader";
+import { fonts } from "../../constants/typography";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 function sameDay(a: Date, b: Date) {
@@ -70,35 +71,37 @@ function MiniCalendar({ selected, onSelect, markedDates }: {
   const weeks: (number|null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i+7));
   return (
-    <View style={{ backgroundColor: theme.panel, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: theme.borderStrong, marginBottom: 10 }}>
+    <View style={{ backgroundColor: theme.panel, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: theme.border, marginBottom: 14, boxShadow: theme.shadow }}>
       <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginBottom: 10 }}>
-        <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()-1); setCursor(d); }} hitSlop={16}>
-          <Text style={{ color: theme.cyan, fontSize: 22, fontWeight: "700" }}>‹</Text>
+        <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()-1); setCursor(d); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Previous month"
+          style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: theme.panelSoft, borderWidth: 1, borderColor: theme.borderSoft }}>
+          <Ionicons name="chevron-back" size={17} color={theme.textSoft} />
         </Pressable>
-        <Text style={{ color: theme.text, fontWeight: "700", fontSize: 14 }}>{monthName}</Text>
-        <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()+1); setCursor(d); }} hitSlop={16}>
-          <Text style={{ color: theme.cyan, fontSize: 22, fontWeight: "700" }}>›</Text>
+        <Text style={{ color: theme.text, fontFamily: fonts.bold, fontSize: 16 }}>{monthName}</Text>
+        <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()+1); setCursor(d); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Next month"
+          style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: theme.panelSoft, borderWidth: 1, borderColor: theme.borderSoft }}>
+          <Ionicons name="chevron-forward" size={17} color={theme.textSoft} />
         </Pressable>
       </View>
       <View style={{ flexDirection:"row", marginBottom: 4 }}>
         {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
-          <Text key={d} style={{ flex:1, textAlign:"center", color: theme.textDim, fontSize: 10, fontWeight: "700" }}>{d}</Text>
+          <Text key={d} style={{ flex:1, textAlign:"center", color: theme.textDim, fontSize: 11, fontFamily: fonts.semibold }}>{d}</Text>
         ))}
       </View>
       {weeks.map((week, wi) => (
         <View key={wi} style={{ flexDirection:"row", marginBottom: 2 }}>
           {week.map((day, di) => {
-            if (!day) return <View key={di} style={{ flex:1, height: 32 }}/>;
+            if (!day) return <View key={di} style={{ flex:1, height: 40 }}/>;
             const date = new Date(year, month, day);
             const isTdy = sameDay(date, today), isSel = sameDay(date, selected);
             const key = `${year}-${month}-${day}`;
             const hasDot = markedDates.has(key);
             return (
-              <Pressable key={di} onPress={() => onSelect(date)} style={{ flex:1, alignItems:"center", justifyContent:"center", height: 32 }}>
-                <View style={{ width:28, height:28, borderRadius:14, alignItems:"center", justifyContent:"center",
+              <Pressable key={di} onPress={() => onSelect(date)} style={{ flex:1, alignItems:"center", justifyContent:"center", height: 40 }}>
+                <View style={{ width:34, height:34, borderRadius:17, alignItems:"center", justifyContent:"center",
                   backgroundColor: isSel ? theme.blue : isTdy ? theme.chipBg : "transparent",
                   borderWidth: isTdy && !isSel ? 1.5 : 0, borderColor: theme.cyan }}>
-                  <Text style={{ color: isSel ? "#fff" : isTdy ? theme.cyan : theme.text, fontSize: 12, fontWeight: isSel||isTdy ? "800" : "400" }}>{day}</Text>
+                  <Text style={{ color: isSel ? "#fff" : isTdy ? theme.cyan : theme.text, fontSize: 14, fontWeight: isSel||isTdy ? "700" : "400" }}>{day}</Text>
                 </View>
                 {hasDot && !isSel && <View style={{ width:4, height:4, borderRadius:2, backgroundColor: theme.cyan, marginTop:1 }}/>}
               </Pressable>
@@ -1029,7 +1032,7 @@ export default function MissionsScreen() {
           </View>
         )}
 
-        <ScreenHeader subtitle="Tasks" right={
+        <ScreenHeader subtitle="Tasks" caption="Plan your days, one list at a time" right={
           <Pressable onPress={shareProgress} style={s.shareBtn} accessibilityRole="button" accessibilityLabel="Share your progress">
             <Ionicons name="share-social-outline" size={18} color={theme.glow} />
             <Text style={s.shareText}>Share</Text>
@@ -1089,34 +1092,34 @@ export default function MissionsScreen() {
 const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex:1, backgroundColor: theme.bg },
   scroll: { flex:1 },
-  container: { padding:16, paddingBottom:100 },
+  container: { padding:20, paddingBottom:100, width:"100%", maxWidth:640, alignSelf:"center" },
   shareBtn: { flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:14, paddingVertical:9, borderRadius:999, borderWidth:1, borderColor: theme.chipBorder, backgroundColor: theme.chipBg },
-  shareText: { color: theme.glow, fontWeight: "600", fontSize: 14 },
+  shareText: { color: theme.glow, fontFamily: fonts.semibold, fontSize: 14 },
   auraToast: { position:"absolute", top:56, left:16, right:16, zIndex:999, borderRadius:8, borderWidth:1,
     paddingHorizontal:16, paddingVertical:10, flexDirection:"row", alignItems:"center", gap:10 },
   dragHint: { flexDirection:"row", alignItems:"center", gap:8, backgroundColor: theme.chipBg, borderRadius:12, paddingHorizontal:12, paddingVertical:10, marginBottom:10, borderWidth:1, borderColor: theme.chipBorder },
   dragHintText: { color: theme.textMuted, flex:1, fontSize:11, lineHeight:16, fontWeight:"700" },
-  dayPanel: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1,
-    borderColor: theme.borderStrong,
-    backgroundColor: theme.panelStrong },
-  dayTitle: { fontSize:15, fontWeight: "700", color: theme.text },
+  dayPanel: { borderRadius:24, padding:18, marginBottom:14, borderWidth:1,
+    borderColor: theme.border, boxShadow: theme.shadow,
+    backgroundColor: theme.panel },
+  dayTitle: { fontSize:18, fontFamily: fonts.bold, letterSpacing:-0.2, color: theme.text },
   section: { marginBottom:12 },
-  sectionCard: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1, borderColor: theme.borderSoft, backgroundColor: theme.panelSoft },
+  sectionCard: { borderRadius:24, padding:18, marginBottom:14, borderWidth:1, borderColor: theme.border, backgroundColor: theme.panel, boxShadow: theme.shadow },
   sectionHeaderRow: { flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:10, gap:12 },
   boardDivider: { marginTop:14, paddingTop:14, borderTopWidth:1, borderTopColor:theme.borderSoft },
-  sectionLabel: { fontSize:15, fontWeight: "700", color: theme.text },
+  sectionLabel: { fontSize:18, fontFamily: fonts.bold, letterSpacing:-0.2, color: theme.text },
   sectionMeta: { color: theme.textMuted, fontSize:13, marginTop:3 },
   countBadge: { minWidth:34, height:28, borderRadius:999, paddingHorizontal:10, alignItems:"center", justifyContent:"center", backgroundColor:theme.chipBg, borderWidth:1, borderColor:theme.chipBorder },
   countBadgeText: { color:theme.textMuted, fontWeight: "700", fontSize:11 },
   todayBadge: { backgroundColor: theme.blue, borderColor: theme.blue },
   todayBadgeText: { color:"#fff" },
   noteAddBtn: { flexDirection:"row", alignItems:"center", gap:4, backgroundColor:theme.blue, borderRadius:999, paddingHorizontal:12, paddingVertical:8 },
-  noteAddText: { color:"#fff", fontWeight: "700", fontSize:12 },
+  noteAddText: { color:"#fff", fontFamily: fonts.bold, fontSize:13 },
   emptyNoteText: { color: theme.textDim, fontSize: 13, textAlign: "center", paddingVertical: 10 },
   inlineInput: {
-    borderWidth: 1, borderColor: theme.borderSoft, borderRadius: 12,
-    color: theme.text, fontSize: 14,
-    paddingVertical: 10, paddingHorizontal: 14,
+    borderWidth: 1, borderColor: theme.border, borderRadius: 14,
+    color: theme.text, fontSize: 15,
+    paddingVertical: 12, paddingHorizontal: 14,
     marginBottom: 10,
     backgroundColor: theme.panelStrong,
   },

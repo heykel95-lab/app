@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSystemTheme } from "../hooks/use-system-theme";
+import { fonts } from "../constants/typography";
 
 type Props = {
   title?: string;
@@ -23,15 +24,17 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) =>
   StyleSheet.create({
     panel: {
       backgroundColor: theme.panel,
-      borderRadius: 20,
-      padding: 18,
+      borderRadius: 24,
+      padding: 20,
       borderWidth: 1,
       borderColor: theme.border,
+      boxShadow: theme.shadow,
     },
     title: {
       color: theme.text,
-      fontSize: 17,
-      fontWeight: "700",
+      fontSize: 18,
+      fontFamily: fonts.bold,
+      letterSpacing: -0.2,
       marginBottom: 12,
     },
   });

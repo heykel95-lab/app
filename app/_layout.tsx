@@ -6,12 +6,14 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useGameStore } from "../stores/game-store";
 import { useSystemTheme } from "../hooks/use-system-theme";
 import { TutorialProvider } from "../components/TutorialOverlay";
+import { useFonts, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from "@expo-google-fonts/plus-jakarta-sans";
 
 export default function RootLayout() {
   const theme = useSystemTheme();
   const rolloverMissionSections = useGameStore((s) => s.rolloverMissionSections);
   const checkDailyQuestState = useGameStore((s) => s.checkDailyQuestState);
   const ready = useStoreReady();
+  const [fontsLoaded, fontError] = useFonts({ PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
 
   useEffect(() => {
     if (!ready) return;
@@ -24,6 +26,9 @@ export default function RootLayout() {
     const timer = setInterval(refresh, 30000);
     return () => { subscription.remove(); clearInterval(timer); };
   }, [ready, rolloverMissionSections, checkDailyQuestState]);
+
+  // Wait for the heading font so titles do not jump; if it fails, the system font is used.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

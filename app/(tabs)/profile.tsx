@@ -21,6 +21,7 @@ import {
 } from "../../constants/avatar-pack";
 import SystemPanel from "../../components/SystemPanel";
 import ScreenHeader from "../../components/ScreenHeader";
+import { fonts } from "../../constants/typography";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { useTutorial } from "../../components/TutorialOverlay";
 import { useGameStore, getLevel, getLevelTitle, getClassLabel } from "../../stores/game-store";
@@ -152,7 +153,7 @@ export default function ProfileScreen() {
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
 
         <View style={styles.header}>
-          <ScreenHeader subtitle="Profile" right={
+          <ScreenHeader subtitle="Profile" caption="Your character and progress" right={
             <Pressable onPress={() => setShowSettings(true)} hitSlop={10} accessibilityLabel="Settings"
               style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border }}>
               <Ionicons name="settings-outline" size={20} color={theme.textSoft} />
@@ -442,9 +443,9 @@ export default function ProfileScreen() {
 const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   scroll: { flex: 1 },
-  container: { padding: 20, paddingBottom: 140 },
-  bgGlow1: { position: "absolute", top: 0, left: -60, width: 300, height: 300, borderRadius: 150, backgroundColor: theme.glowSoft },
-  bgGlow2: { position: "absolute", bottom: 200, right: -60, width: 240, height: 240, borderRadius: 120, backgroundColor: theme.purpleGlow },
+  container: { padding: 20, paddingBottom: 140, width: "100%", maxWidth: 640, alignSelf: "center" },
+  bgGlow1: { display: "none" },
+  bgGlow2: { display: "none" },
   header: { marginBottom: 16 },
   spacer: { height: 16 },
   hero: { alignItems: "center", gap: 8 },
@@ -452,22 +453,22 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   avatarStagePressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
   heroText: { alignItems: "center", marginTop: -6 },
   levelBadge: { position: "absolute", bottom: 10, right: 18, backgroundColor: theme.blue, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 2, borderColor: theme.panel },
-  levelBadgeText: { color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
+  levelBadgeText: { color: "#fff", fontSize: 12, fontFamily: fonts.bold },
   editAvatarBadge: { position: "absolute", bottom: 10, left: 18, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.panelStrong, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: theme.chipBorder },
-  editAvatarText: { color: theme.cyan, fontSize: 11, fontWeight: "700" },
-  avatarName: { textAlign: "center", color: theme.text, fontSize: 22, fontWeight: "700", marginBottom: 3 },
-  avatarClass: { textAlign: "center", color: theme.cyan, fontSize: 13, fontWeight: "700", letterSpacing: 0.3, },
+  editAvatarText: { color: theme.cyan, fontSize: 12, fontFamily: fonts.bold },
+  avatarName: { textAlign: "center", color: theme.text, fontSize: 26, fontFamily: fonts.extrabold, letterSpacing: -0.5, marginBottom: 3 },
+  avatarClass: { textAlign: "center", color: theme.glow, fontSize: 14, fontFamily: fonts.semibold },
   levelTitle: { color: theme.textDim, fontSize: 12, marginTop: 4 },
-  streakRow: { flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginTop: 18, backgroundColor: theme.panelSoft, borderRadius: 14, borderWidth: 1, borderColor: theme.borderSoft, paddingVertical: 14 },
+  streakRow: { flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginTop: 18, backgroundColor: theme.panelSoft, borderRadius: 18, borderWidth: 1, borderColor: theme.borderSoft, paddingVertical: 16 },
   streakItem: { alignItems: "center", flex: 1 },
   streakDivider: { width: 1, height: 32, backgroundColor: theme.border },
-  streakVal: { color: theme.text, fontSize: 21, fontWeight: "700" },
-  streakLbl: { color: theme.textDim, fontSize: 10, fontWeight: "700", letterSpacing: 0.3, marginTop: 3 },
+  streakVal: { color: theme.text, fontSize: 24, fontFamily: fonts.extrabold, letterSpacing: -0.4 },
+  streakLbl: { color: theme.textMuted, fontSize: 12, fontFamily: fonts.medium, marginTop: 2 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   modalSheet: { maxHeight: "90%", backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: theme.borderStrong },
   modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.borderStrong, alignSelf: "center", marginBottom: 20 },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  modalTitle: { color: theme.text, fontSize: 20, fontWeight: "700" },
+  modalTitle: { color: theme.text, fontSize: 22, fontFamily: fonts.bold },
   modalClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.chipBg, borderWidth: 1, borderColor: theme.chipBorder, alignItems: "center", justifyContent: "center" },
   avatarPreviewOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 18 },
   avatarPreviewSheet: { borderRadius: 24, borderWidth: 1, borderColor: theme.borderStrong, backgroundColor: theme.bg, padding: 18, overflow: "hidden" },

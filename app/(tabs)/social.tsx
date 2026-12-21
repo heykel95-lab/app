@@ -6,7 +6,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import ScreenHeader from "../../components/ScreenHeader";
-import AriseLogo from "../../components/AriseLogo";
+import GradientHero from "../../components/GradientHero";
+import { fonts } from "../../constants/typography";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { useGameStore, getClassLabel } from "../../stores/game-store";
 import { SocialAPI, Friendship, SharedItem, SocialUser } from "../../lib/social";
@@ -128,11 +129,11 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
 
   const s = StyleSheet.create({
     screen:    { flex:1, backgroundColor:theme.bg, padding:24, justifyContent:"center" },
-    title:     { color:theme.glow, fontWeight: "700", fontSize:22, marginBottom:6, letterSpacing: 0.3 },
+    title:     { color:theme.text, fontFamily: fonts.extrabold, fontSize:26, marginBottom:6, letterSpacing: -0.5 },
     subtitle:  { color:theme.textMuted, fontSize:13, lineHeight:20, marginBottom:28 },
     input:     { borderWidth:1, borderColor:theme.borderSoft, borderRadius:12, paddingHorizontal:14,
                  paddingVertical:13, color:theme.text, fontSize:14, marginBottom:12, backgroundColor:theme.panelStrong },
-    btn:       { borderRadius:14, paddingVertical:14, alignItems:"center" as const, marginTop:4 },
+    btn:       { borderRadius:16, paddingVertical:16, alignItems:"center" as const, marginTop:4 },
     link:      { paddingVertical:10, alignItems:"center" as const },
   });
 
@@ -178,19 +179,39 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
 
   // Landing
   if (view === "landing") return (
-    <View style={[s.screen, {alignItems:"center"}]}>
-      <AriseLogo size={80} variant="icon"/>
-      <Text style={[s.title, {textAlign:"center", marginTop:16}]}>Questwell Friends</Text>
-      <Text style={[s.subtitle, {textAlign:"center"}]}>
-        Connect with friends, share tasks and challenges,{"\n"}and track each other&apos;s progress.
-      </Text>
-      <Pressable onPress={() => setView("register")} style={[s.btn, {backgroundColor:theme.blue, width:"100%", marginBottom:12}]}>
-        <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>Create account</Text>
+    <ScrollView style={{flex:1,backgroundColor:theme.bg}} contentContainerStyle={{padding:20,paddingBottom:40,width:"100%",maxWidth:560,alignSelf:"center"}}>
+      <ScreenHeader subtitle="Friends" caption="Keep each other going"/>
+      <GradientHero>
+        <View style={{width:56,height:56,borderRadius:18,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center",marginBottom:16}}>
+          <Ionicons name="people" size={28} color="#fff"/>
+        </View>
+        <Text style={{color:"#fff",fontFamily:fonts.extrabold,fontSize:24,letterSpacing:-0.4,marginBottom:6}}>Progress is easier together</Text>
+        <Text style={{color:"rgba(255,255,255,0.85)",fontSize:15,lineHeight:22}}>Invite friends, share challenges and cheer each other on.</Text>
+      </GradientHero>
+      <View style={{backgroundColor:theme.panel,borderRadius:24,borderWidth:1,borderColor:theme.border,boxShadow:theme.shadow,padding:20,marginTop:16,gap:16}}>
+        {([
+          ["trophy-outline","Share challenges","Send a challenge to a friend and see who finishes first."],
+          ["stats-chart-outline","See each other's progress","Levels, streaks and XP side by side."],
+          ["chatbubble-ellipses-outline","Leave notes","A short message when someone needs a push."],
+        ] as const).map(([icon,title,body]) => (
+          <View key={title} style={{flexDirection:"row",gap:14,alignItems:"flex-start"}}>
+            <View style={{width:40,height:40,borderRadius:13,backgroundColor:theme.chipBg,alignItems:"center",justifyContent:"center"}}>
+              <Ionicons name={icon} size={20} color={theme.glow}/>
+            </View>
+            <View style={{flex:1}}>
+              <Text style={{color:theme.text,fontFamily:fonts.bold,fontSize:15}}>{title}</Text>
+              <Text style={{color:theme.textMuted,fontSize:14,lineHeight:20,marginTop:2}}>{body}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Pressable onPress={() => setView("register")} style={[s.btn, {backgroundColor:theme.blue, width:"100%", marginTop:20, marginBottom:12, boxShadow:theme.shadowStrong}]}>
+        <Text style={{color:"#fff", fontFamily:fonts.bold, fontSize:15}}>Create free account</Text>
       </Pressable>
-      <Pressable onPress={() => setView("login")} style={[s.btn, {borderWidth:1, borderColor:theme.borderStrong, width:"100%"}]}>
-        <Text style={{color:theme.text, fontWeight:"700", fontSize:15}}>Sign in</Text>
+      <Pressable onPress={() => setView("login")} style={[s.btn, {borderWidth:1, borderColor:theme.borderStrong, backgroundColor:theme.panel, width:"100%"}]}>
+        <Text style={{color:theme.text, fontFamily:fonts.bold, fontSize:15}}>I already have an account</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 
   // Register
@@ -512,7 +533,7 @@ export default function SocialScreen() {
     <View style={s.screen}>
       {/* Header */}
       <View style={{paddingHorizontal:16,paddingTop:8}}>
-        <ScreenHeader subtitle="Friends" right={
+        <ScreenHeader subtitle="Friends" caption="Keep each other going" right={
           <Pressable onPress={() => setShowAccount(true)} accessibilityLabel="Account"
             style={{width:40,height:40,borderRadius:20,alignItems:"center",justifyContent:"center",backgroundColor:theme.panel,borderWidth:1,borderColor:theme.border}}>
             <Ionicons name="person-circle-outline" size={22} color={theme.textSoft} />

@@ -7,6 +7,9 @@ import {
 import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../../components/ScreenHeader";
+import GradientHero from "../../components/GradientHero";
+import ProgressRing from "../../components/ProgressRing";
+import { fonts } from "../../constants/typography";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { generateAiDailyQuestSuggestions } from "../../lib/ai";
 import { scheduleQuestReminderNotifications, sendPenaltyActivatedNotification } from "../../lib/notifications";
@@ -215,16 +218,28 @@ export default function QuestsScreen() {
     <View style={styles.screen}>
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" showsVerticalScrollIndicator={false}>
 
-        <View style={styles.header}>
-          <View>
-            <ScreenHeader subtitle="Challenges"/>
+        <ScreenHeader subtitle="Challenges" caption="Small daily wins add up"/>
+
+        <GradientHero style={{ marginBottom: 16 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+            <ProgressRing
+              value={penaltyActive ? penaltyCompletedCount : completedCount}
+              max={penaltyActive ? penaltyChallenges.length : dailyChallenges.length}
+              caption="done"
+            />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={styles.heroTitle}>{penaltyActive ? "Catch-up day" : dailyRewardClaimed ? "Day complete" : dailyQuestCompleted ? "Reward ready" : "Today's progress"}</Text>
+              <View style={styles.heroMeta}>
+                <Ionicons name="time-outline" size={15} color="#fff" />
+                <Text style={[styles.heroMetaText, isUrgent && { color: "#fff", fontFamily: fonts.bold }]}>{remainingHours}h {remainingMinutes}m left today</Text>
+              </View>
+              <View style={styles.heroMeta}>
+                <Ionicons name="flame-outline" size={15} color="#fff" />
+                <Text style={styles.heroMetaText}>{streak.currentStreak > 0 ? `${streak.currentStreak}-day streak · ${xpMultiplier.toFixed(2).replace(/0$/, "")}x XP` : "Finish today to start a streak"}</Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.headerRight}>
-            {streak.currentStreak > 0 && (
-              <Text style={styles.streakText}>{streak.currentStreak}-day streak · {xpMultiplier.toFixed(1)}x XP</Text>
-            )}
-          </View>
-        </View>
+        </GradientHero>
 
         {showPenaltyPopup && penaltyActive && (
           <View style={styles.penaltyPopup}>
@@ -241,11 +256,7 @@ export default function QuestsScreen() {
         <View style={[styles.panel, isCritical && styles.panelCritical]}>
           <View style={styles.panelHeader}>
             <Text style={styles.panelTitle}>{penaltyActive ? "Catch-up challenges" : "Daily challenges"}</Text>
-            <View style={[styles.timeBox, isCritical && { borderColor: theme.danger }, isUrgent && !isCritical && { borderColor: theme.warning }]}>
-              <Text style={[styles.timeValue, isCritical && { color: theme.danger }, isUrgent && !isCritical && { color: theme.warning }]}>
-                {remainingHours}h {remainingMinutes}m
-              </Text>
-            </View>
+
           </View>
 
           {!penaltyActive && (
@@ -256,7 +267,7 @@ export default function QuestsScreen() {
                   const active = selectedFocuses.includes(opt);
                   return (
                     <Pressable key={opt} onPress={() => toggleFocus(opt)} style={[styles.chip, active && styles.chipActive]}>
-                      <View style={[styles.chipDot, { backgroundColor: FOCUS_COLORS[opt] }]} />
+                      <View style={[styles.chipDot, { backgroundColor: active ? "#fff" : FOCUS_COLORS[opt] }]} />
                       <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt}</Text>
                     </Pressable>
                   );
@@ -431,9 +442,12 @@ export default function QuestsScreen() {
 const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   scroll: { flex: 1 },
-  container: { padding: 16, paddingBottom: 120 },
-  bgGlow1: { position: "absolute", top: 40, left: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: theme.glowSoft },
-  bgGlow2: { position: "absolute", top: 300, right: -40, width: 200, height: 200, borderRadius: 100, backgroundColor: theme.purpleGlow },
+  container: { padding: 20, paddingBottom: 120, width: "100%", maxWidth: 640, alignSelf: "center" },
+  heroTitle: { color: "#fff", fontSize: 21, fontFamily: fonts.bold, letterSpacing: -0.3 },
+  heroMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  heroMetaText: { color: "rgba(255,255,255,0.88)", fontSize: 13, fontFamily: fonts.medium },
+  bgGlow1: { display: "none" },
+  bgGlow2: { display: "none" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
@@ -443,46 +457,46 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   penaltyTitle: { color: theme.danger, fontWeight: "700", fontSize: 15 },
   penaltyClose: { color: theme.danger, fontSize: 22, fontWeight: "700" },
   penaltyText: { color: theme.textSoft, fontSize: 13, lineHeight: 18 },
-  panel: { backgroundColor: theme.panel, borderRadius: 20, borderWidth: 1.4, borderColor: theme.borderStrong, padding: 16, overflow: "hidden" },
+  panel: { backgroundColor: theme.panel, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20, boxShadow: theme.shadow },
   panelCritical: { borderColor: theme.danger },
   panelHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  panelTitle: { color: theme.cyanBright, fontSize: 12, fontWeight: "700", letterSpacing: 0.3 },
-  timeBox: { borderWidth: 1, borderColor: theme.borderStrong, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
-  timeValue: { color: theme.text, fontSize: 14, fontWeight: "700" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginBottom: 10 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.chipBg, borderColor: theme.chipBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  panelTitle: { color: theme.text, fontSize: 18, fontFamily: fonts.bold, letterSpacing: -0.2 },
+  timeBox: { borderWidth: 1, borderColor: theme.chipBorder, backgroundColor: theme.chipBg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  timeValue: { color: theme.glow, fontSize: 13, fontFamily: fonts.bold },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.panelSoft, borderColor: theme.border, borderWidth: 1, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
   chipActive: { backgroundColor: theme.blue, borderColor: theme.blue },
-  chipSecondary: { backgroundColor: theme.cyan, borderColor: theme.cyan },
+  chipSecondary: { backgroundColor: theme.action, borderColor: theme.action },
   chipDot: { width: 8, height: 8, borderRadius: 4 },
-  chipText: { color: theme.text, fontWeight: "700", fontSize: 12 },
+  chipText: { color: theme.textSoft, fontFamily: fonts.semibold, fontSize: 13 },
   chipTextActive: { color: "#fff" },
   filtersBox: { backgroundColor: theme.panelSoft, borderRadius: 12, padding: 10, marginBottom: 10, borderWidth: 1, borderColor: theme.borderSoft },
   noteInput: { backgroundColor: theme.panelStrong, color: theme.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: theme.borderSoft, fontSize: 13, marginTop: 4 },
   divider: { height: 1, backgroundColor: theme.borderSoft, marginVertical: 10 },
   countRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  countLabel: { color: theme.cyan, fontWeight: "700", fontSize: 11, letterSpacing: 0.3 },
+  countLabel: { color: theme.textMuted, fontFamily: fonts.semibold, fontSize: 13 },
   countStepper: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.chipBg, borderRadius: 999, paddingHorizontal: 4, paddingVertical: 2, borderWidth: 1, borderColor: theme.chipBorder },
   countBtn: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   countBtnText: { color: theme.text, fontSize: 20, fontWeight: "700", lineHeight: 24 },
   countNum: { color: theme.text, fontWeight: "700", fontSize: 16, minWidth: 20, textAlign: "center" },
   slotsHint: { color: theme.textDim, fontSize: 12, marginBottom: 8 },
-  questSlot: { borderLeftWidth: 3, borderRadius: 10, marginBottom: 8, backgroundColor: theme.panelStrong, borderWidth: 1, borderColor: theme.borderSoft, overflow: "hidden" },
-  slotPressable: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 11, gap: 8 },
-  slotText: { flex: 1, color: theme.text, fontSize: 14, lineHeight: 20 },
+  questSlot: { borderLeftWidth: 4, borderRadius: 16, marginBottom: 10, backgroundColor: theme.panelSoft, borderWidth: 1, borderColor: theme.borderSoft, overflow: "hidden" },
+  slotPressable: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 14, gap: 10 },
+  slotText: { flex: 1, color: theme.text, fontSize: 15, lineHeight: 21 },
   slotPlaceholder: { color: theme.textDim },
-  slotInput: { color: theme.text, fontSize: 14, paddingHorizontal: 12, paddingVertical: 11, flex: 1 },
+  slotInput: { color: theme.text, fontSize: 15, paddingHorizontal: 14, paddingVertical: 14, flex: 1 },
   slotActions: { flexDirection: "row", alignItems: "center", gap: 6 },
-  slotCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: theme.blue, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  slotCheck: { width: 26, height: 26, borderRadius: 9, borderWidth: 2, borderColor: theme.borderStrong, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   slotCheckDone: { backgroundColor: theme.success, borderColor: theme.success },
   checkMark: { color: "#fff", fontSize: 12, fontWeight: "700" },
   aiMsg: { color: theme.textMuted, fontSize: 12, marginBottom: 8, textAlign: "center" },
-  generateBtn: { backgroundColor: theme.blue, borderRadius: 12, paddingVertical: 13, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  generateBtnInline: { backgroundColor: theme.blue, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center", justifyContent: "center" },
-  generateBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  generateBtn: { backgroundColor: theme.blue, borderRadius: 14, paddingVertical: 14, boxShadow: theme.shadowStrong, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  generateBtnInline: { backgroundColor: theme.blue, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  generateBtnText: { color: "#fff", fontFamily: fonts.bold, fontSize: 14 },
   boardWrap: { marginTop: 14, borderTopWidth: 1, borderTopColor: theme.borderSoft, paddingTop: 12 },
   boardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  boardTitle: { color: theme.textMuted, fontSize: 11, fontWeight: "700", letterSpacing: 0.3, },
-  boardProgress: { color: theme.cyan, fontWeight: "700", fontSize: 14 },
+  boardTitle: { color: theme.textMuted, fontSize: 13, fontFamily: fonts.semibold },
+  boardProgress: { color: theme.glow, fontFamily: fonts.bold, fontSize: 14 },
   penaltyItem: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: theme.borderSoft },
   miniCheck: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: theme.danger, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   miniCheckDone: { backgroundColor: theme.success, borderColor: theme.success },
@@ -492,8 +506,8 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   statusRow: { marginTop: 8, marginBottom: 10, alignItems: "center" },
   statusGood: { color: theme.success, fontWeight: "700", fontSize: 14 },
   statusBad: { color: theme.textMuted, fontWeight: "700", fontSize: 14 },
-  claimBtn: { backgroundColor: theme.blue, borderRadius: 12, paddingVertical: 12, alignItems: "center" },
+  claimBtn: { backgroundColor: theme.blue, borderRadius: 14, paddingVertical: 15, alignItems: "center" },
   claimBtnDone: { backgroundColor: theme.success },
   claimBtnDisabled: { opacity: 0.45 },
-  claimBtnText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  claimBtnText: { color: "#fff", fontFamily: fonts.bold, fontSize: 15 },
 });
