@@ -51,7 +51,7 @@ export default function SystemTimerRing({ remainingMs, totalMs }: Props) {
       </Svg>
 
       <View style={styles.center}>
-        <Text style={styles.label}>TIME</Text>
+        <Text style={styles.label}>Time left</Text>
         <Text style={styles.time}>{formatTime(remainingMs)}</Text>
       </View>
     </View>
@@ -73,13 +73,13 @@ const styles = StyleSheet.create({
   label: {
     color: "#7dd3fc",
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
   time: {
     color: "#f8fbff",
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "700",
     marginTop: 4,
   },
 });

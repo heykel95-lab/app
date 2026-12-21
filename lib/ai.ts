@@ -60,7 +60,7 @@ function localFallback(focus: string, count: number, exclude: string[]): string[
 }
 
 export async function generateAiDailyQuestSuggestions(params: GenerateQuestParams): Promise<string[]> {
-  const { focus, styles = [], note, userProvidedTitles = [], count, userName } = params;
+  const { focus, styles = [], note, userProvidedTitles = [], count } = params;
   const safeCount = Math.max(1, Math.min(6, count));
 
   try {
@@ -70,7 +70,7 @@ export async function generateAiDailyQuestSuggestions(params: GenerateQuestParam
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
-      body: JSON.stringify({ focus, styles, note, userProvidedTitles, count: safeCount, userName }),
+      body: JSON.stringify({ focus, styles, note, userProvidedTitles, count: safeCount }),
     });
     clearTimeout(timeout);
     if (!response.ok) throw new Error(`Backend ${response.status}`);

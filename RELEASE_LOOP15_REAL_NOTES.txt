@@ -1,8 +1,0 @@
-ARISE LOOP 15 REAL
-- Fixed notifications for Expo Go Android by no-oping all notification setup there.
-- Fixed tutorial overlay cut-off by adding SafeAreaView + ScrollView + max height.
-- Improved light mode on Status Window and Daily Quest board panels.
-- Based on your uploaded working project as the source of truth.
-Run:
-  npm install
-  npx expo start -c

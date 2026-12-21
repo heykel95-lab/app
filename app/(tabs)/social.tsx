@@ -4,18 +4,15 @@ import {
   RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import ScreenHeader from "../../components/ScreenHeader";
 import AriseLogo from "../../components/AriseLogo";
 import { useSystemTheme } from "../../hooks/use-system-theme";
-import { useGameStore } from "../../stores/game-store";
+import { useGameStore, getClassLabel } from "../../stores/game-store";
 import { SocialAPI, Friendship, SharedItem, SocialUser } from "../../lib/social";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const AURA_COLORS = ["#4a7090","#38bdf8","#4ade80","#facc15","#f97316","#a78bfa"];
-const CLASS_INITIAL: Record<string, string> = {
-  Warrior:"W", Sage:"S", Ranger:"R", Guardian:"G", Shadow:"S", Unawakened:"U",
-};
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 const TYPE_META: Record<string, { label: string; icon: IconName }> = {
@@ -25,8 +22,8 @@ const TYPE_META: Record<string, { label: string; icon: IconName }> = {
   goal: { label: "Goal", icon: "navigate-outline" },
 };
 
-// ── Hunter Card ───────────────────────────────────────────────────────────────
-function HunterCard({ user, action }: { user: any; action?: React.ReactNode }) {
+// ── Friend card ───────────────────────────────────────────────────────────────
+function FriendCard({ user, action }: { user: any; action?: React.ReactNode }) {
   const theme = useSystemTheme();
   const col   = AURA_COLORS[Math.min(user.aura_level ?? 0, 5)];
   return (
@@ -36,13 +33,13 @@ function HunterCard({ user, action }: { user: any; action?: React.ReactNode }) {
     }}>
       <View style={{ width:46, height:46, borderRadius:23, backgroundColor:col+"22",
         borderWidth:2, borderColor:col, alignItems:"center", justifyContent:"center" }}>
-        <Text style={{fontSize:16, fontWeight:"900", color:col}}>{CLASS_INITIAL[user.player_class ?? "Unawakened"] ?? "U"}</Text>
+        <Text style={{fontSize:16, fontWeight: "700", color:col}}>{(user.display_name ?? "?").trim().slice(0, 1).toUpperCase()}</Text>
       </View>
       <View style={{flex:1}}>
-        <Text style={{color:theme.text, fontWeight:"900", fontSize:14}}>{user.display_name}</Text>
+        <Text style={{color:theme.text, fontWeight: "700", fontSize:14}}>{user.display_name}</Text>
         {user.xp !== undefined && (
           <Text style={{color:col, fontSize:11, fontWeight:"700", marginTop:2}}>
-            {user.player_class ?? "Unawakened"} · {user.xp ?? 0} XP
+            {getClassLabel(user.player_class ?? "Unawakened")} · {user.xp ?? 0} XP
           </Text>
         )}
       </View>
@@ -53,6 +50,72 @@ function HunterCard({ user, action }: { user: any; action?: React.ReactNode }) {
 
 // ── Auth Screen ───────────────────────────────────────────────────────────────
 type AuthView = "landing" | "login" | "register" | "forgot" | "forgot_sent";
+
+// Account sheet: sign out, or delete the account and all its data (store requirement).
+function AccountSheet({ visible, user, onClose, onSignedOut }: {
+  visible: boolean; user: SocialUser | null; onClose: () => void; onSignedOut: () => void;
+}) {
+  const theme = useSystemTheme();
+  const [confirming, setConfirming] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function close() { setConfirming(false); setPassword(""); setError(""); onClose(); }
+
+  async function signOut() { await SocialAPI.logout(); onSignedOut(); }
+
+  async function deleteAccount() {
+    setBusy(true); setError("");
+    try {
+      const res = await SocialAPI.deleteAccount(password);
+      if (res.ok) { setConfirming(false); setPassword(""); onSignedOut(); }
+      else setError(res.error ?? "Could not delete the account. Try again.");
+    } catch {
+      setError("No connection. Try again when you are online.");
+    } finally { setBusy(false); }
+  }
+
+  const btn = { paddingVertical: 13, borderRadius: 12, alignItems: "center" as const, borderWidth: 1 };
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(10,12,20,0.55)", justifyContent: "center", padding: 24 }} onPress={close}>
+        <Pressable onPress={(e) => e.stopPropagation()} style={{ backgroundColor: theme.panelStrong, borderRadius: 20, padding: 20, gap: 12, borderWidth: 1, borderColor: theme.border }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>Account</Text>
+            <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close"><Ionicons name="close" size={22} color={theme.textMuted} /></Pressable>
+          </View>
+          {user && <Text style={{ color: theme.textMuted, fontSize: 14 }}>{user.display_name} · {user.email}</Text>}
+          {!confirming ? (
+            <>
+              <Pressable onPress={signOut} style={[btn, { borderColor: theme.border, backgroundColor: theme.panel }]}>
+                <Text style={{ color: theme.text, fontWeight: "600", fontSize: 15 }}>Sign out</Text>
+              </Pressable>
+              <Pressable onPress={() => setConfirming(true)} style={[btn, { borderColor: theme.danger + "55" }]}>
+                <Text style={{ color: theme.danger, fontWeight: "600", fontSize: 15 }}>Delete account</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={{ color: theme.textSoft, fontSize: 14, lineHeight: 20 }}>
+                This permanently deletes your account, friends and shared items. Your progress on this phone stays. Enter your password to confirm.
+              </Text>
+              <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Password" placeholderTextColor={theme.textDim}
+                style={{ backgroundColor: theme.panel, color: theme.text, borderRadius: 12, borderWidth: 1, borderColor: theme.borderStrong, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 }} />
+              {!!error && <Text style={{ color: theme.danger, fontSize: 13 }}>{error}</Text>}
+              <Pressable disabled={!password || busy} onPress={deleteAccount} style={[btn, { borderColor: theme.danger, backgroundColor: theme.danger, opacity: !password || busy ? 0.5 : 1 }]}>
+                <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>{busy ? "Deleting…" : "Delete permanently"}</Text>
+              </Pressable>
+              <Pressable onPress={() => { setConfirming(false); setPassword(""); setError(""); }} style={{ alignItems: "center", padding: 6 }}>
+                <Text style={{ color: theme.textMuted, fontSize: 14 }}>Cancel</Text>
+              </Pressable>
+            </>
+          )}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
 
 function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
   const theme = useSystemTheme();
@@ -65,7 +128,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
 
   const s = StyleSheet.create({
     screen:    { flex:1, backgroundColor:theme.bg, padding:24, justifyContent:"center" },
-    title:     { color:theme.glow, fontWeight:"900", fontSize:22, marginBottom:6, letterSpacing:1 },
+    title:     { color:theme.glow, fontWeight: "700", fontSize:22, marginBottom:6, letterSpacing: 0.3 },
     subtitle:  { color:theme.textMuted, fontSize:13, lineHeight:20, marginBottom:28 },
     input:     { borderWidth:1, borderColor:theme.borderSoft, borderRadius:12, paddingHorizontal:14,
                  paddingVertical:13, color:theme.text, fontSize:14, marginBottom:12, backgroundColor:theme.panelStrong },
@@ -122,7 +185,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
         Connect with friends, share tasks and challenges,{"\n"}and track each other&apos;s progress.
       </Text>
       <Pressable onPress={() => setView("register")} style={[s.btn, {backgroundColor:theme.blue, width:"100%", marginBottom:12}]}>
-        <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>Create Account</Text>
+        <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>Create account</Text>
       </Pressable>
       <Pressable onPress={() => setView("login")} style={[s.btn, {borderWidth:1, borderColor:theme.borderStrong, width:"100%"}]}>
         <Text style={{color:theme.text, fontWeight:"700", fontSize:15}}>Sign In</Text>
@@ -137,7 +200,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
         <Pressable onPress={() => setView("landing")} style={{marginBottom:20}}>
           <Text style={{color:theme.cyan, fontSize:15}}>← Back</Text>
         </Pressable>
-        <Text style={s.title}>Create Account</Text>
+        <Text style={s.title}>Create account</Text>
         <Text style={s.subtitle}>Your progress and friends sync across devices.</Text>
         <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Display name (e.g. Heykel)"
           placeholderTextColor={theme.textDim} style={s.input}/>
@@ -150,8 +213,14 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           placeholderTextColor={theme.textDim} secureTextEntry style={s.input}/>
         <Pressable onPress={doRegister} disabled={loading}
           style={[s.btn, {backgroundColor:theme.blue, opacity:loading?0.6:1}]}>
-          <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>{loading?"Creating…":"Create Account"}</Text>
+          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Creating…":"Create account"}</Text>
         </Pressable>
+        <Text style={{color:theme.textMuted, fontSize:12, lineHeight:18, textAlign:"center", marginTop:4}}>
+          By creating an account you agree to the{" "}
+          <Text onPress={() => router.push("/legal?doc=terms")} style={{color:theme.glow, fontWeight:"600"}}>terms of use</Text>
+          {" "}and the{" "}
+          <Text onPress={() => router.push("/legal?doc=privacy")} style={{color:theme.glow, fontWeight:"600"}}>privacy policy</Text>.
+        </Text>
         <Pressable onPress={() => setView("login")} style={s.link}>
           <Text style={{color:theme.cyan, fontSize:13}}>Already have an account? Sign in</Text>
         </Pressable>
@@ -167,7 +236,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           <Text style={{color:theme.cyan, fontSize:15}}>← Back</Text>
         </Pressable>
         <Text style={s.title}>Sign In</Text>
-        <Text style={s.subtitle}>Welcome back, Hunter.</Text>
+        <Text style={s.subtitle}>Welcome back.</Text>
         <TextInput value={email} onChangeText={setEmail} placeholder="Email address"
           placeholderTextColor={theme.textDim} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
           style={s.input}/>
@@ -175,7 +244,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           placeholderTextColor={theme.textDim} secureTextEntry style={s.input}/>
         <Pressable onPress={doLogin} disabled={loading}
           style={[s.btn, {backgroundColor:theme.blue, opacity:loading?0.6:1}]}>
-          <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>{loading?"Signing in…":"Sign In"}</Text>
+          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Signing in…":"Sign In"}</Text>
         </Pressable>
         <Pressable onPress={() => setView("forgot")} style={s.link}>
           <Text style={{color:theme.cyan, fontSize:13}}>Forgot password?</Text>
@@ -201,7 +270,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           style={s.input}/>
         <Pressable onPress={doForgot} disabled={loading}
           style={[s.btn, {backgroundColor:theme.blue, opacity:loading?0.6:1}]}>
-          <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>{loading?"Sending…":"Send Reset Link"}</Text>
+          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Sending…":"Send Reset Link"}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -217,7 +286,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
         Check your inbox (and spam folder). The link expires in 1 hour.
       </Text>
       <Pressable onPress={() => setView("login")} style={[s.btn, {backgroundColor:theme.blue, width:"100%"}]}>
-        <Text style={{color:"#fff", fontWeight:"900", fontSize:15}}>Back to Sign In</Text>
+        <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>Back to Sign In</Text>
       </Pressable>
     </View>
   );
@@ -265,7 +334,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
         <View style={{backgroundColor:theme.bg, borderTopLeftRadius:28, borderTopRightRadius:28,
           padding:20, maxHeight:"85%", borderTopWidth:1, borderColor:theme.borderStrong}}>
           <View style={{flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:14}}>
-            <Text style={{color:theme.text, fontWeight:"900", fontSize:17}}>Share with {friend.display_name}</Text>
+            <Text style={{color:theme.text, fontWeight: "700", fontSize:17}}>Share with {friend.display_name}</Text>
             <Pressable onPress={onClose} hitSlop={16}><Text style={{color:theme.textDim, fontSize:20}}>✕</Text></Pressable>
           </View>
           <TextInput value={message} onChangeText={setMessage}
@@ -278,8 +347,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
               if (!items.length) return null;
               return (
                 <View key={sectionType} style={{marginBottom:14}}>
-                  <Text style={{color:theme.cyan, fontWeight:"900", fontSize:11, letterSpacing:1,
-                    textTransform:"uppercase", marginBottom:8}}>{LABELS[sectionType]}</Text>
+                  <Text style={{color:theme.cyan, fontWeight: "700", fontSize:11, letterSpacing: 0.3, marginBottom:8}}>{LABELS[sectionType]}</Text>
                   {items.map(item => {
                     const wasSent = sent.includes(item.id);
                     return (
@@ -293,7 +361,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
                           <Ionicons name={TYPE_META[item.type].icon} size={15} color={theme.textMuted}/>
                         </View>
                         <Text style={{color:theme.text, flex:1, fontSize:13}} numberOfLines={1}>{item.title}</Text>
-                        <Text style={{color: wasSent ? theme.success : theme.cyan, fontWeight:"800"}}>{wasSent?"✓ Sent":"Send →"}</Text>
+                        <Text style={{color: wasSent ? theme.success : theme.cyan, fontWeight: "700"}}>{wasSent?"✓ Sent":"Send →"}</Text>
                       </Pressable>
                     );
                   })}
@@ -330,12 +398,12 @@ function InboxCard({ item, onAccept, onSeen }: {
     }}>
       <View style={{flexDirection:"row", alignItems:"center", gap:8, marginBottom:6}}>
         <Ionicons name={TYPE_META[item.type].icon} size={16} color={theme.cyan}/>
-        <Text style={{color:theme.cyan, fontWeight:"900", fontSize:11, letterSpacing:1, textTransform:"uppercase", flex:1}}>
+        <Text style={{color:theme.cyan, fontWeight: "700", fontSize:11, letterSpacing: 0.3, flex:1}}>
           {TYPE_LABEL[item.type]} from {item.from_display_name}
         </Text>
         {!item.seen && <View style={{width:8,height:8,borderRadius:4,backgroundColor:theme.cyan}}/>}
       </View>
-      <Text style={{color:theme.text, fontWeight:"800", fontSize:15, marginBottom:4}}>{item.title}</Text>
+      <Text style={{color:theme.text, fontWeight: "700", fontSize:15, marginBottom:4}}>{item.title}</Text>
       {item.message && (
         <Text style={{color:theme.textMuted, fontSize:12, fontStyle:"italic", marginBottom:8}}>&quot;{item.message}&quot;</Text>
       )}
@@ -345,7 +413,7 @@ function InboxCard({ item, onAccept, onSeen }: {
       <Pressable onPress={() => onAccept(item)} style={{
         backgroundColor:theme.blue, borderRadius:10, paddingVertical:9, alignItems:"center",
       }}>
-        <Text style={{color:"#fff", fontWeight:"900", fontSize:13}}>{ACTION[item.type]}</Text>
+        <Text style={{color:"#fff", fontWeight: "700", fontSize:13}}>{ACTION[item.type]}</Text>
       </Pressable>
     </View>
   );
@@ -360,6 +428,7 @@ export default function SocialScreen() {
 
   const [loggedIn, setLoggedIn]   = useState<boolean|null>(null);
   const [myUser, setMyUser]       = useState<SocialUser|null>(null);
+  const [showAccount, setShowAccount] = useState(false);
   const [tab, setTab]             = useState<Tab>("friends");
   const [friends, setFriends]     = useState<Friendship[]>([]);
   const [pendingIn, setPendingIn] = useState<Friendship[]>([]);
@@ -443,15 +512,18 @@ export default function SocialScreen() {
     <View style={s.screen}>
       {/* Header */}
       <View style={{paddingHorizontal:16,paddingTop:8}}>
-        <ScreenHeader subtitle="Hunter Network" right={
-          <Pressable onPress={() => Alert.alert("Sign out?","",[
-            {text:"Cancel",style:"cancel"},
-            {text:"Sign out",style:"destructive",onPress:async()=>{ await SocialAPI.logout(); setLoggedIn(false); setMyUser(null); }},
-          ])} style={{paddingHorizontal:12,paddingVertical:6,borderRadius:6,borderWidth:1,borderColor:theme.border}}>
-            <Text style={{color:theme.textMuted,fontSize:12,fontWeight:"700"}}>Sign out</Text>
+        <ScreenHeader subtitle="Friends" right={
+          <Pressable onPress={() => setShowAccount(true)} accessibilityLabel="Account"
+            style={{width:40,height:40,borderRadius:20,alignItems:"center",justifyContent:"center",backgroundColor:theme.panel,borderWidth:1,borderColor:theme.border}}>
+            <Ionicons name="person-circle-outline" size={22} color={theme.textSoft} />
           </Pressable>
         }/>
-        {myUser && <Text style={{color:theme.textDim,fontSize:11,marginTop:-10,marginBottom:8}}>{myUser.display_name} · {myUser.email}</Text>}
+        <AccountSheet
+          visible={showAccount}
+          user={myUser}
+          onClose={() => setShowAccount(false)}
+          onSignedOut={() => { setShowAccount(false); setLoggedIn(false); setMyUser(null); }}
+        />
       </View>
 
       {/* Tabs */}
@@ -462,7 +534,7 @@ export default function SocialScreen() {
             backgroundColor: tab===t ? theme.blue : theme.panelStrong,
             borderWidth:1, borderColor: tab===t ? theme.blue : theme.borderSoft,
           }}>
-            <Text style={{color:tab===t?"#fff":theme.textDim,fontWeight:"800",fontSize:11}}>
+            <Text style={{color:tab===t?"#fff":theme.textDim,fontWeight: "700",fontSize:11}}>
               {label}{t==="inbox"&&unseenCount>0?` (${unseenCount})`:""}
             </Text>
           </Pressable>
@@ -480,11 +552,11 @@ export default function SocialScreen() {
               <View style={{marginBottom:16}}>
                 <Text style={s.secLabel}>Requests Received</Text>
                 {pendingIn.map(f=>(
-                  <HunterCard key={f.friendship_id} user={f} action={
+                  <FriendCard key={f.friendship_id} user={f} action={
                     <View style={{gap:6}}>
                       <Pressable onPress={()=>acceptRequest(f)}
                         style={{backgroundColor:theme.success,borderRadius:8,paddingHorizontal:12,paddingVertical:7}}>
-                        <Text style={{color:"#fff",fontWeight:"900",fontSize:12}}>Accept</Text>
+                        <Text style={{color:"#fff",fontWeight: "700",fontSize:12}}>Accept</Text>
                       </Pressable>
                       <Pressable onPress={()=>SocialAPI.removeRequest(f.friendship_id).then(loadAll)}
                         style={{borderWidth:1,borderColor:theme.borderSoft,borderRadius:8,paddingHorizontal:12,paddingVertical:7}}>
@@ -499,7 +571,7 @@ export default function SocialScreen() {
               <View style={{marginBottom:16}}>
                 <Text style={s.secLabel}>⏳ Sent Requests</Text>
                 {pendingOut.map(f=>(
-                  <HunterCard key={f.friendship_id} user={f} action={
+                  <FriendCard key={f.friendship_id} user={f} action={
                     <Text style={{color:theme.textDim,fontSize:11}}>Pending…</Text>}/>
                 ))}
               </View>
@@ -511,11 +583,11 @@ export default function SocialScreen() {
               </Text>
             )}
             {friends.map(f=>(
-              <HunterCard key={f.friendship_id} user={f} action={
+              <FriendCard key={f.friendship_id} user={f} action={
                 <View style={{gap:6}}>
                   <Pressable onPress={()=>setShareFriend(f)}
                     style={{backgroundColor:theme.blue,borderRadius:8,paddingHorizontal:12,paddingVertical:7}}>
-                    <Text style={{color:"#fff",fontWeight:"900",fontSize:12}}>Share</Text>
+                    <Text style={{color:"#fff",fontWeight: "700",fontSize:12}}>Share</Text>
                   </Pressable>
                   <Pressable onPress={()=>Alert.alert("Remove friend?","",[
                     {text:"Cancel",style:"cancel"},
@@ -558,7 +630,7 @@ export default function SocialScreen() {
               const isFriend    = friends.some(f=>f.user_id===u.id);
               const isPendOut   = pendingOut.some(f=>f.user_id===u.id);
               return (
-                <HunterCard key={u.id} user={u} action={
+                <FriendCard key={u.id} user={u} action={
                   isFriend ? (
                     <Text style={{color:theme.success,fontWeight:"700",fontSize:11}}>Friends ✓</Text>
                   ) : isPendOut ? (
@@ -568,7 +640,7 @@ export default function SocialScreen() {
                       if(r.ok){Alert.alert("Request sent!",`Friend request sent to ${u.display_name}`);loadAll();}
                       else Alert.alert("Error",r.error??"Could not send");
                     })} style={{backgroundColor:theme.blue,borderRadius:8,paddingHorizontal:12,paddingVertical:7}}>
-                      <Text style={{color:"#fff",fontWeight:"900",fontSize:12}}>+ Add</Text>
+                      <Text style={{color:"#fff",fontWeight: "700",fontSize:12}}>+ Add</Text>
                     </Pressable>
                   )
                 }/>
@@ -589,5 +661,5 @@ export default function SocialScreen() {
 
 const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen:   { flex:1, backgroundColor:theme.bg },
-  secLabel: { fontSize:11, fontWeight:"900", letterSpacing:1.2, textTransform:"uppercase", color:theme.cyan, marginBottom:10, marginTop:4 },
+  secLabel: { fontSize:11, fontWeight: "700", letterSpacing: 0.3, color:theme.cyan, marginBottom:10, marginTop:4 },
 });

@@ -382,13 +382,18 @@ export function getXpForNextLevel(xp: number): number {
   return cost;
 }
 export const LEVEL_TITLES: Record<number, string> = {
-  1:"Unranked",2:"Awakening",3:"Bronze I",4:"Bronze II",5:"Bronze III",
+  1:"Newcomer",2:"Starter",3:"Bronze I",4:"Bronze II",5:"Bronze III",
   6:"Silver I",7:"Silver II",8:"Silver III",9:"Gold I",10:"Gold II",
   11:"Gold III",12:"Platinum I",13:"Platinum II",14:"Diamond I",15:"Diamond II",
-  16:"Master",17:"Grandmaster",18:"Challenger",19:"Immortal",20:"Monarch",
+  16:"Master",17:"Grandmaster",18:"Champion",19:"Elite",20:"Legend",
 };
 export function getLevelTitle(level: number): string {
-  return LEVEL_TITLES[Math.min(level, 20)] ?? `Monarch ${level - 19}`;
+  return LEVEL_TITLES[Math.min(level, 20)] ?? `Legend ${level - 19}`;
+}
+
+// "Unawakened" stays the stored key so existing saves keep working; people see "Beginner".
+export function getClassLabel(playerClass: string): string {
+  return playerClass === "Unawakened" ? "Beginner" : playerClass;
 }
 
 function computeXpMultiplier(streak: number): number {

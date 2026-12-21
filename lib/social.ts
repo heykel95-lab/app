@@ -100,6 +100,13 @@ export const SocialAPI = {
     return apiPost("/change-password", { old_password, new_password });
   },
 
+  /** Permanently deletes the account on the server, then signs out on this device. */
+  async deleteAccount(password: string): Promise<any> {
+    const data = await apiPost("/delete-account", { password });
+    if (data.ok) await AsyncStorage.multiRemove(["arise_social_token", "arise_social_user"]);
+    return data;
+  },
+
   async getCachedUser(): Promise<SocialUser | null> {
     const raw = await AsyncStorage.getItem("arise_social_user");
     return raw ? JSON.parse(raw) : null;

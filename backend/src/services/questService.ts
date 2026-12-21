@@ -135,7 +135,8 @@ export interface GenerateQuestsResult {
 }
 
 export async function generateQuests(input: GenerateQuestsInput): Promise<GenerateQuestsResult> {
-  const { focus, styles = [], note, userProvidedTitles = [], count, userName } = input;
+  // The user's name is accepted for compatibility but never sent to the AI provider.
+  const { focus, styles = [], note, userProvidedTitles = [], count } = input;
   const safeCount = Math.max(1, Math.min(4, count));
 
   if (!process.env.OPENAI_API_KEY) {
@@ -144,13 +145,12 @@ export async function generateQuests(input: GenerateQuestsInput): Promise<Genera
   }
 
   const composedFocus = [focus, ...styles].join(", ");
-  const userContext = userName ? `Hunter name: ${userName}. ` : "";
   const noteContext = note?.trim() ? `Additional context from the user: "${note.trim()}". ` : "";
   const excludeContext = userProvidedTitles.length > 0
     ? `Do not include any of these already-provided quests: ${userProvidedTitles.map((t) => `"${t}"`).join(", ")}. `
     : "";
 
-  const systemPrompt = `You are the System from a Solo Leveling-inspired productivity app called ARISE. You generate short, practical, actionable daily self-improvement quests for real people.
+  const systemPrompt = `You write daily challenges for ARISE, a habit app. You generate short, practical, actionable daily self-improvement challenges for real people.
 
 Rules:
 - Each quest must be 3–10 words, clear, specific, and achievable in one day
@@ -159,7 +159,7 @@ Rules:
 - Return ONLY a JSON object: {"quests": ["Quest 1", "Quest 2", ...]}
 - No markdown, no explanation, no extra text`;
 
-  const userPrompt = `${userContext}${noteContext}${excludeContext}Generate exactly ${safeCount} daily quests for focus: "${composedFocus}".`;
+  const userPrompt = `${noteContext}${excludeContext}Generate exactly ${safeCount} daily quests for focus: "${composedFocus}".`;
 
   try {
     const response = await client.chat.completions.create({

@@ -16,6 +16,7 @@
  * POST /api/social/share              — share item with friend (auth)
  * GET  /api/social/inbox              — shared items received (auth)
  * POST /api/social/inbox/:id/seen     — mark seen (auth)
+ * POST /api/social/delete-account     — password → delete the account and all its data (auth)
  */
 import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
@@ -29,6 +30,9 @@ import { sendPasswordReset, sendWelcome, isEmailConfigured } from "../services/m
 
 export const socialRouter = Router();
 
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET must be set in production");
+}
 const JWT_SECRET  = process.env.JWT_SECRET ?? "arise-dev-secret-CHANGE-IN-PROD";
 const SALT_ROUNDS = 10;
 const RESET_TTL   = 60 * 60; // 1 hour in seconds
@@ -155,11 +159,30 @@ socialRouter.post("/change-password", auth, async (req, res) => {
   if (new_password.length < 8) { res.status(400).json({ error: "New password must be at least 8 characters" }); return; }
 
   const user = db.prepare("SELECT * FROM users WHERE id=?").get((req as any).userId) as any;
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
   const ok   = await bcrypt.compare(old_password, user.password_hash);
   if (!ok) { res.status(401).json({ error: "Current password is incorrect" }); return; }
 
   const password_hash = await bcrypt.hash(new_password, SALT_ROUNDS);
   db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(password_hash, user.id);
+  res.json({ ok: true });
+});
+
+// ── Delete account (logged in) ────────────────────────────────────────────────
+// Required by Google Play and the App Store: removes the user and everything linked to them.
+socialRouter.post("/delete-account", auth, async (req, res) => {
+  const { password } = req.body as { password?: string };
+  if (!password) { res.status(400).json({ error: "Enter your password to confirm" }); return; }
+  const userId = (req as any).userId;
+  const user = db.prepare("SELECT * FROM users WHERE id=?").get(userId) as any;
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
+  const ok = await bcrypt.compare(password, user.password_hash);
+  if (!ok) { res.status(401).json({ error: "Password is incorrect" }); return; }
+
+  db.prepare("DELETE FROM shared_items WHERE from_id=? OR to_id=?").run(userId, userId);
+  db.prepare("DELETE FROM friendships WHERE from_id=? OR to_id=?").run(userId, userId);
+  db.prepare("DELETE FROM password_resets WHERE user_id=?").run(userId);
+  db.prepare("DELETE FROM users WHERE id=?").run(userId);
   res.json({ ok: true });
 });
 

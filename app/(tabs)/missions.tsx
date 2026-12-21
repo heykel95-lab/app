@@ -20,7 +20,7 @@ function sameDay(a: Date, b: Date) {
     a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 function fmt(d: Date) {
-  return d.toLocaleDateString("default", { weekday: "long", day: "numeric", month: "long" });
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 function dayKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -61,7 +61,7 @@ function MiniCalendar({ selected, onSelect, markedDates }: {
   const theme = useSystemTheme();
   const [cursor, setCursor] = useState(() => { const d = new Date(selected); d.setDate(1); return d; });
   const year = cursor.getFullYear(), month = cursor.getMonth();
-  const monthName = cursor.toLocaleString("default", { month: "long", year: "numeric" });
+  const monthName = cursor.toLocaleString("en-GB", { month: "long", year: "numeric" });
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = new Date();
@@ -75,14 +75,14 @@ function MiniCalendar({ selected, onSelect, markedDates }: {
         <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()-1); setCursor(d); }} hitSlop={16}>
           <Text style={{ color: theme.cyan, fontSize: 22, fontWeight: "700" }}>‹</Text>
         </Pressable>
-        <Text style={{ color: theme.text, fontWeight: "900", fontSize: 14 }}>{monthName}</Text>
+        <Text style={{ color: theme.text, fontWeight: "700", fontSize: 14 }}>{monthName}</Text>
         <Pressable onPress={() => { const d = new Date(cursor); d.setMonth(d.getMonth()+1); setCursor(d); }} hitSlop={16}>
           <Text style={{ color: theme.cyan, fontSize: 22, fontWeight: "700" }}>›</Text>
         </Pressable>
       </View>
       <View style={{ flexDirection:"row", marginBottom: 4 }}>
         {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d => (
-          <Text key={d} style={{ flex:1, textAlign:"center", color: theme.textDim, fontSize: 10, fontWeight: "800" }}>{d}</Text>
+          <Text key={d} style={{ flex:1, textAlign:"center", color: theme.textDim, fontSize: 10, fontWeight: "700" }}>{d}</Text>
         ))}
       </View>
       {weeks.map((week, wi) => (
@@ -162,14 +162,14 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
               borderColor: selected ? theme.blue : theme.borderStrong,
               backgroundColor: selected ? theme.blue : "transparent",
               alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-              {selected && <Text style={{ color:"#fff", fontSize:11, fontWeight:"900" }}>✓</Text>}
+              {selected && <Text style={{ color:"#fff", fontSize:11, fontWeight: "700" }}>✓</Text>}
             </Pressable>
           ) : (
             <Pressable onPress={onToggle} style={{ width:20, height:20, borderRadius:10,
               borderWidth:2, borderColor: mission.done ? theme.success : theme.blue,
               backgroundColor: mission.done ? theme.success : "transparent",
               alignItems:"center", justifyContent:"center", flexShrink:0 }}>
-              {mission.done && <Text style={{ color:"#fff", fontSize:11, fontWeight:"900" }}>✓</Text>}
+              {mission.done && <Text style={{ color:"#fff", fontSize:11, fontWeight: "700" }}>✓</Text>}
             </Pressable>
           )}
 
@@ -191,7 +191,7 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
                 </Text>
                 {mission.dueAt ? (
                   <Text style={{ color: mission.dueAt < Date.now() ? theme.danger : theme.cyan, fontSize: 11, marginTop: 1 }}>
-                    Reminder {new Date(mission.dueAt).toLocaleDateString([],{month:"short",day:"numeric"})} {fmtShort(mission.dueAt)}
+                    Reminder {new Date(mission.dueAt).toLocaleDateString("en-GB",{month:"short",day:"numeric"})} {fmtShort(mission.dueAt)}
                   </Text>
                 ) : null}
               </Pressable>
@@ -238,7 +238,7 @@ function NoteCard({ note, onPress }: any) {
       borderWidth: note.pinned ? 2 : 1, borderColor: note.pinned ? accent : lightSurface ? "#e5e7eb" : theme.borderSoft,
     }}>
       {note.pinned && <Text style={{ color: accent, fontSize: 10, marginBottom: 3 }}>Pinned</Text>}
-      <Text style={{ color:primary, fontWeight:"800", fontSize: 13, marginBottom: 4 }} numberOfLines={1}>
+      <Text style={{ color:primary, fontWeight: "700", fontSize: 13, marginBottom: 4 }} numberOfLines={1}>
         {note.title || "Untitled"}
       </Text>
       {lines.slice(0, 4).map((l: string, i: number) => {
@@ -545,7 +545,7 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
             onChangeText={setTitle}
             placeholder="Title"
             placeholderTextColor={pageMuted}
-            style={{ color:pageText, fontSize:25, fontWeight:"800", flex:1, paddingHorizontal:10, paddingVertical:0 }}
+            style={{ color:pageText, fontSize:25, fontWeight: "700", flex:1, paddingHorizontal:10, paddingVertical:0 }}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             style={{ maxWidth: 140, marginRight: 8 }}
@@ -562,7 +562,7 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
             })}
           </ScrollView>
           <Pressable onPress={saveAndClose} hitSlop={12}>
-            <Text style={{ color: accent, fontSize: 16, fontWeight: "900" }}>Save</Text>
+            <Text style={{ color: accent, fontSize: 16, fontWeight: "700" }}>Save</Text>
           </Pressable>
         </View>
 
@@ -687,7 +687,7 @@ function DuePicker({ initial, onSave, onCancel }: {
   return (
     <View style={{ backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 48, borderTopWidth: 1, borderColor: theme.borderStrong }}>
       <View style={{ width:40, height:4, borderRadius:2, backgroundColor: theme.borderStrong, alignSelf:"center", marginBottom:20 }}/>
-      <Text style={{ color: theme.text, fontSize: 20, fontWeight:"900", marginBottom:16 }}>Set Reminder</Text>
+      <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom:16 }}>Set Reminder</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom:16 }}>
         {DAYS.map(([label, d]) => (
           <Pressable key={d} onPress={() => setOff(d)} style={{ marginRight:8, paddingHorizontal:14, paddingVertical:9, borderRadius:999,
@@ -714,13 +714,13 @@ function DuePicker({ initial, onSave, onCancel }: {
       </View>
       <View style={{ flexDirection:"row", gap:10 }}>
         {initial && <Pressable onPress={() => onSave(null)} style={{ flex:1, paddingVertical:13, borderRadius:14, alignItems:"center", backgroundColor: theme.danger+"22", borderWidth:1, borderColor: theme.danger }}>
-          <Text style={{ color: theme.danger, fontWeight:"800" }}>Remove</Text>
+          <Text style={{ color: theme.danger, fontWeight: "700" }}>Remove</Text>
         </Pressable>}
         <Pressable onPress={onCancel} style={{ flex:1, paddingVertical:13, borderRadius:14, alignItems:"center", backgroundColor: theme.chipBg }}>
           <Text style={{ color: theme.textMuted, fontWeight:"700" }}>Cancel</Text>
         </Pressable>
         <Pressable onPress={() => onSave(buildTs())} style={{ flex:2, paddingVertical:13, borderRadius:14, alignItems:"center", backgroundColor: theme.blue }}>
-          <Text style={{ color:"#fff", fontWeight:"900" }}>Set Reminder</Text>
+          <Text style={{ color:"#fff", fontWeight: "700" }}>Set Reminder</Text>
         </Pressable>
       </View>
     </View>
@@ -996,7 +996,7 @@ export default function MissionsScreen() {
         <Animated.View style={[s.auraToast, { opacity:toastFade, transform:[{translateY:toastSlide}],
           backgroundColor: AURA_COLORS[Math.min(auraLevel,5)]+"22", borderColor: AURA_COLORS[Math.min(auraLevel,5)] }]}>
           <Ionicons name="sparkles-outline" size={20} color={AURA_COLORS[Math.min(auraLevel,5)]}/>
-          <View><Text style={{color:AURA_COLORS[Math.min(auraLevel,5)],fontWeight:"900",fontSize:14}}>AURA LEVEL {auraLevel}!</Text>
+          <View><Text style={{color:AURA_COLORS[Math.min(auraLevel,5)],fontWeight: "700",fontSize:14}}>AURA LEVEL {auraLevel}!</Text>
             <Text style={{color:"#fff",fontSize:12,opacity:0.8}}>{AURA_NAMES[Math.min(auraLevel,5)]} Unlocked</Text></View>
         </Animated.View>
       )}
@@ -1012,9 +1012,9 @@ export default function MissionsScreen() {
           <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between",
             backgroundColor: theme.panelStrong, borderRadius:14, padding:10, marginBottom:10, borderWidth:1, borderColor:theme.cyan }}>
             <Pressable onPress={exitSelect}><Text style={{color:theme.textMuted,fontWeight:"700"}}>✕ Cancel</Text></Pressable>
-            <Text style={{color:theme.cyan,fontWeight:"800"}}>{selectedIds.size} selected</Text>
+            <Text style={{color:theme.cyan,fontWeight: "700"}}>{selectedIds.size} selected</Text>
             <Pressable onPress={deleteSelected} style={{backgroundColor:theme.danger,borderRadius:10,paddingHorizontal:14,paddingVertical:7}}>
-              <Text style={{color:"#fff",fontWeight:"900"}}>Delete</Text>
+              <Text style={{color:"#fff",fontWeight: "700"}}>Delete</Text>
             </Pressable>
           </View>
         )}
@@ -1028,9 +1028,9 @@ export default function MissionsScreen() {
           </View>
         )}
 
-        <ScreenHeader subtitle="Mission Log" right={
+        <ScreenHeader subtitle="Tasks" right={
           <Pressable onPress={shareProgress} style={s.shareBtn}>
-            <Text style={{color:theme.glow,fontWeight:"800",fontSize:12}}>↑ Share</Text>
+            <Text style={{color:theme.glow,fontWeight: "700",fontSize:12}}>↑ Share</Text>
           </Pressable>
         }/>
 
@@ -1088,8 +1088,7 @@ const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex:1, backgroundColor: theme.bg },
   scroll: { flex:1 },
   container: { padding:16, paddingBottom:100 },
-  logo: { fontSize:28, fontWeight:"900", color: "#a855f7", letterSpacing: 3,
-    textShadowColor: "rgba(168,85,247,0.5)", textShadowOffset:{width:0,height:0}, textShadowRadius: 10 },
+  logo: { fontSize:28, fontWeight: "700", color: "#a855f7", letterSpacing: 0.3 },
   shareBtn: { paddingHorizontal:12, paddingVertical:6, borderRadius:6, borderWidth:1, borderColor: "rgba(139,92,246,0.4)", backgroundColor: "rgba(139,92,246,0.08)" },
   auraToast: { position:"absolute", top:56, left:16, right:16, zIndex:999, borderRadius:8, borderWidth:1,
     paddingHorizontal:16, paddingVertical:10, flexDirection:"row", alignItems:"center", gap:10 },
@@ -1098,19 +1097,19 @@ const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   dayPanel: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1,
     borderColor: theme.borderStrong,
     backgroundColor: theme.panelStrong },
-  dayTitle: { fontSize:9, fontWeight:"900", letterSpacing:3, color: "#a855f7", textTransform:"uppercase" },
+  dayTitle: { fontSize:9, fontWeight: "700", letterSpacing: 0.3, color: "#a855f7", },
   section: { marginBottom:12 },
   sectionCard: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1, borderColor: theme.borderSoft, backgroundColor: theme.panelSoft },
   sectionHeaderRow: { flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:10, gap:12 },
   boardDivider: { marginTop:14, paddingTop:14, borderTopWidth:1, borderTopColor:theme.borderSoft },
-  sectionLabel: { fontSize:9, fontWeight:"900", letterSpacing:2.5, textTransform:"uppercase", color: "#8b7fc7" },
+  sectionLabel: { fontSize:9, fontWeight: "700", letterSpacing: 0.3, color: "#8b7fc7" },
   sectionMeta: { color: theme.textDim, fontSize:11, marginTop:3 },
   countBadge: { minWidth:34, height:28, borderRadius:999, paddingHorizontal:10, alignItems:"center", justifyContent:"center", backgroundColor:theme.chipBg, borderWidth:1, borderColor:theme.chipBorder },
-  countBadgeText: { color:theme.textMuted, fontWeight:"900", fontSize:11 },
+  countBadgeText: { color:theme.textMuted, fontWeight: "700", fontSize:11 },
   todayBadge: { backgroundColor: theme.blue, borderColor: theme.blue },
   todayBadgeText: { color:"#fff" },
   noteAddBtn: { flexDirection:"row", alignItems:"center", gap:4, backgroundColor:theme.blue, borderRadius:999, paddingHorizontal:12, paddingVertical:8 },
-  noteAddText: { color:"#fff", fontWeight:"900", fontSize:12 },
+  noteAddText: { color:"#fff", fontWeight: "700", fontSize:12 },
   emptyNoteText: { color: theme.textDim, fontSize: 13, textAlign: "center", paddingVertical: 10 },
   inlineInput: {
     borderWidth: 1, borderColor: theme.borderSoft, borderRadius: 12,

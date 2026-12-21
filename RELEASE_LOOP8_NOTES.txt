@@ -1,8 +1,0 @@
-ARISE LOOP 8
-- Fixed Android Expo Go notification warning by using Expo-Go-safe local notification setup.
-- Keeps local scheduled reminders working.
-- Avoids push-specific Android channel behavior in Expo Go.
-- Best tested with: npx expo start -c
-
-Note:
-- For full production notification behavior, use an Android build (EAS preview/release), not Expo Go.

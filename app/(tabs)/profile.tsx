@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Animated, InteractionManager, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import PackAvatar from "../../components/PackAvatar";
 import {
   beardStyleLabels,
@@ -20,8 +21,7 @@ import SystemPanel from "../../components/SystemPanel";
 import ScreenHeader from "../../components/ScreenHeader";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { useTutorial } from "../../components/TutorialOverlay";
-import { useGameStore, getLevel, getLevelTitle } from "../../stores/game-store";
-import { registerSettingsOpener } from "./_layout";
+import { useGameStore, getLevel, getLevelTitle, getClassLabel } from "../../stores/game-store";
 
 const CLASS_OPTIONS: { name: string; stat: string; icon: string; desc: string; color: string; requires?: number }[] = [
   { name: "Warrior", stat: "strength", icon: "W", desc: "Physical powerhouse. Built through training, strain, and recovery.", color: "#ef4444" },
@@ -62,10 +62,6 @@ export default function ProfileScreen() {
   const avatarRotationStart = useRef(0);
 
   useEffect(() => {
-    registerSettingsOpener(() => setShowSettings(true));
-  }, []);
-
-  useEffect(() => {
     const listener = avatarRotation.addListener(({ value }) => {
       avatarRotationValue.current = value;
     });
@@ -99,13 +95,13 @@ export default function ProfileScreen() {
   }
 
   const pill = (label: string, active: boolean, onPress: () => void, locked = false) => (
-    <Pressable onPress={() => !locked && onPress()} style={[styles.choiceButton, active && styles.choiceButtonActive, locked && styles.choiceButtonLocked]}>
+    <Pressable key={label} onPress={() => !locked && onPress()} style={[styles.choiceButton, active && styles.choiceButtonActive, locked && styles.choiceButtonLocked]}>
       <Text style={[styles.choiceText, active && styles.choiceTextActive, locked && styles.choiceTextLocked]}>{label}{locked ? " Locked" : ""}</Text>
     </Pressable>
   );
 
   const swatch = (label: string, swatchColor: string, active: boolean, onPress: () => void) => (
-    <Pressable onPress={onPress} style={[styles.swatchButton, active && styles.swatchButtonActive]}>
+    <Pressable key={label} onPress={onPress} style={[styles.swatchButton, active && styles.swatchButtonActive]}>
       <View style={[styles.swatchDot, { backgroundColor: swatchColor }]} />
       <Text style={[styles.swatchText, active && styles.choiceTextActive]}>{label}</Text>
     </Pressable>
@@ -152,11 +148,14 @@ export default function ProfileScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.bgGlow1} />
-        <View style={styles.bgGlow2} />
 
         <View style={styles.header}>
-          <ScreenHeader subtitle="Hunter Profile" />
+          <ScreenHeader subtitle="Profile" right={
+            <Pressable onPress={() => setShowSettings(true)} hitSlop={10} accessibilityLabel="Settings"
+              style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border }}>
+              <Ionicons name="settings-outline" size={20} color={theme.textSoft} />
+            </Pressable>
+          } />
         </View>
 
         <Modal visible={showSettings} transparent animationType="slide" onRequestClose={() => setShowSettings(false)}>
@@ -170,7 +169,7 @@ export default function ProfileScreen() {
               </Pressable>
             </View>
 
-            <Text style={styles.settingsLabel}>Display Mode</Text>
+            <Text style={styles.settingsLabel}>Appearance</Text>
             <View style={styles.themeRow}>
               {(["dark", "light"] as const).map((mode) => (
                 <Pressable key={mode} onPress={() => setAppTheme(mode)} style={[styles.themeButton, appTheme === mode && styles.themeButtonActive]}>
@@ -181,7 +180,7 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.settingsDivider} />
-            <Text style={styles.settingsLabel}>Profile Data</Text>
+            <Text style={styles.settingsLabel}>Profile</Text>
             {(["name", "height", "weight", "age"] as const).map((field) => (
               <View key={field} style={styles.fieldRow}>
                 <Text style={styles.label}>{field}</Text>
@@ -203,7 +202,18 @@ export default function ProfileScreen() {
               setTimeout(() => InteractionManager.runAfterInteractions(startTutorial), 450);
             }} style={styles.tutorialBtn}>
               <Ionicons name="refresh" size={16} color={theme.cyan} />
-              <Text style={styles.tutorialBtnText}>Restart Tutorial</Text>
+              <Text style={styles.tutorialBtnText}>Replay the tour</Text>
+            </Pressable>
+
+            <View style={styles.settingsDivider} />
+            <Text style={styles.settingsLabel}>About</Text>
+            <Pressable onPress={() => { setShowSettings(false); router.push("/legal?doc=privacy"); }} style={styles.tutorialBtn}>
+              <Ionicons name="shield-checkmark-outline" size={16} color={theme.cyan} />
+              <Text style={styles.tutorialBtnText}>Privacy policy</Text>
+            </Pressable>
+            <Pressable onPress={() => { setShowSettings(false); router.push("/legal?doc=terms"); }} style={[styles.tutorialBtn, { marginTop: 8 }]}>
+              <Ionicons name="document-text-outline" size={16} color={theme.cyan} />
+              <Text style={styles.tutorialBtnText}>Terms of use</Text>
             </Pressable>
           </View>
         </Modal>
@@ -214,8 +224,8 @@ export default function ProfileScreen() {
             <View style={styles.avatarPreviewSheet}>
               <View style={styles.avatarPreviewTop}>
                 <View>
-                  <Text style={styles.avatarPreviewTitle}>{profile.name || "Hunter"}</Text>
-                  <Text style={styles.avatarPreviewMeta}>{playerClass} / LV {level}</Text>
+                  <Text style={styles.avatarPreviewTitle}>{profile.name || "You"}</Text>
+                  <Text style={styles.avatarPreviewMeta}>Level {level} · {getClassLabel(playerClass)}</Text>
                 </View>
                 <Pressable onPress={() => setShowAvatarPreview(false)} style={styles.modalClose}>
                   <Ionicons name="close" size={18} color={theme.textMuted} />
@@ -249,19 +259,19 @@ export default function ProfileScreen() {
           </View>
         </Modal>
 
-        <SystemPanel title="HUNTER CARD">
+        <SystemPanel title="Your card">
           <View style={styles.hero}>
             <Pressable onPress={() => setShowAvatarPreview(true)} style={({ pressed }) => [styles.avatarStage, pressed && styles.avatarStagePressed]}>
               <PackAvatar avatar={avatar} size={176} showAura />
-              <View style={styles.levelBadge}><Text style={styles.levelBadgeText}>LV {level}</Text></View>
+              <View style={styles.levelBadge}><Text style={styles.levelBadgeText}>Level {level}</Text></View>
               <View style={styles.editAvatarBadge}>
                 <Ionicons name="cube-outline" size={14} color={theme.cyan} />
                 <Text style={styles.editAvatarText}>View</Text>
               </View>
             </Pressable>
             <View style={styles.heroText}>
-              <Text style={styles.avatarName}>{profile.name || "Unnamed Hunter"}</Text>
-              <Text style={styles.avatarClass}>{playerClass}</Text>
+              <Text style={styles.avatarName}>{profile.name || "You"}</Text>
+              <Text style={styles.avatarClass}>{getClassLabel(playerClass)}</Text>
               <Text style={styles.levelTitle}>{levelTitle}</Text>
             </View>
           </View>
@@ -286,14 +296,14 @@ export default function ProfileScreen() {
         <View style={styles.spacer} />
 
         <View onLayout={(event) => setAvatarStudioY(event.nativeEvent.layout.y)}>
-        <SystemPanel title="AVATAR STUDIO">
+        <SystemPanel title="Avatar">
           <View style={styles.previewWrap}>
             <Pressable onPress={() => setShowAvatarPreview(true)} style={({ pressed }) => pressed && styles.previewAvatarPressed}>
               <PackAvatar avatar={avatar} size={132} showAura />
             </Pressable>
             <View style={styles.previewInfo}>
-              <Text style={styles.previewName}>{profile.name || "Hunter"}</Text>
-              <Text style={styles.previewMeta}>{playerClass} / {genderLabels[avatar.gender]}</Text>
+              <Text style={styles.previewName}>{profile.name || "You"}</Text>
+              <Text style={styles.previewMeta}>{getClassLabel(playerClass)}</Text>
               <Text style={styles.previewHint}>Changes update live</Text>
             </View>
           </View>
@@ -431,37 +441,37 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   avatarStagePressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
   heroText: { alignItems: "center", marginTop: -6 },
   levelBadge: { position: "absolute", bottom: 10, right: 18, backgroundColor: theme.blue, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, borderWidth: 2, borderColor: theme.panel },
-  levelBadgeText: { color: "#fff", fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
+  levelBadgeText: { color: "#fff", fontSize: 11, fontWeight: "700", letterSpacing: 0.5 },
   editAvatarBadge: { position: "absolute", bottom: 10, left: 18, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.panelStrong, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: theme.chipBorder },
-  editAvatarText: { color: theme.cyan, fontSize: 11, fontWeight: "900" },
-  avatarName: { textAlign: "center", color: theme.text, fontSize: 22, fontWeight: "900", marginBottom: 3 },
-  avatarClass: { textAlign: "center", color: theme.cyan, fontSize: 13, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
+  editAvatarText: { color: theme.cyan, fontSize: 11, fontWeight: "700" },
+  avatarName: { textAlign: "center", color: theme.text, fontSize: 22, fontWeight: "700", marginBottom: 3 },
+  avatarClass: { textAlign: "center", color: theme.cyan, fontSize: 13, fontWeight: "700", letterSpacing: 0.3, },
   levelTitle: { color: theme.textDim, fontSize: 12, marginTop: 4 },
   streakRow: { flexDirection: "row", justifyContent: "space-around", alignItems: "center", marginTop: 18, backgroundColor: theme.panelSoft, borderRadius: 14, borderWidth: 1, borderColor: theme.borderSoft, paddingVertical: 14 },
   streakItem: { alignItems: "center", flex: 1 },
   streakDivider: { width: 1, height: 32, backgroundColor: theme.border },
-  streakVal: { color: theme.text, fontSize: 21, fontWeight: "900" },
-  streakLbl: { color: theme.textDim, fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1, marginTop: 3 },
+  streakVal: { color: theme.text, fontSize: 21, fontWeight: "700" },
+  streakLbl: { color: theme.textDim, fontSize: 10, fontWeight: "700", letterSpacing: 0.3, marginTop: 3 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   modalSheet: { backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 48, borderTopWidth: 1, borderColor: theme.borderStrong },
   modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.borderStrong, alignSelf: "center", marginBottom: 20 },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  modalTitle: { color: theme.text, fontSize: 20, fontWeight: "900" },
+  modalTitle: { color: theme.text, fontSize: 20, fontWeight: "700" },
   modalClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.chipBg, borderWidth: 1, borderColor: theme.chipBorder, alignItems: "center", justifyContent: "center" },
   avatarPreviewOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 18 },
   avatarPreviewSheet: { borderRadius: 24, borderWidth: 1, borderColor: theme.borderStrong, backgroundColor: theme.bg, padding: 18, overflow: "hidden" },
   avatarPreviewTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
-  avatarPreviewTitle: { color: theme.text, fontSize: 22, fontWeight: "900" },
-  avatarPreviewMeta: { color: theme.cyan, fontSize: 12, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase", marginTop: 3 },
+  avatarPreviewTitle: { color: theme.text, fontSize: 22, fontWeight: "700" },
+  avatarPreviewMeta: { color: theme.cyan, fontSize: 12, fontWeight: "700", letterSpacing: 0.3, marginTop: 3 },
   avatarRotateStage: { height: 360, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: theme.panelSoft, borderWidth: 1, borderColor: theme.borderSoft, marginBottom: 12 },
   avatarRotateObject: { alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 18 }, elevation: 14 },
   avatarRotateHint: { color: theme.textDim, fontSize: 12, textAlign: "center", marginBottom: 14 },
   avatarPreviewActions: { flexDirection: "row", gap: 10 },
   avatarGhostButton: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 13, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.panelStrong, paddingVertical: 12 },
-  avatarGhostText: { color: theme.textMuted, fontWeight: "800", fontSize: 13 },
+  avatarGhostText: { color: theme.textMuted, fontWeight: "700", fontSize: 13 },
   avatarPrimaryButton: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderRadius: 13, backgroundColor: theme.blue, paddingVertical: 12 },
-  avatarPrimaryText: { color: "#fff", fontWeight: "900", fontSize: 13 },
-  settingsLabel: { color: theme.cyan, fontWeight: "800", fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 12 },
+  avatarPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 13 },
+  settingsLabel: { color: theme.cyan, fontWeight: "700", fontSize: 11, letterSpacing: 0.3, marginBottom: 12 },
   settingsDivider: { height: 1, backgroundColor: theme.borderSoft, marginVertical: 20 },
   themeRow: { flexDirection: "row", gap: 10 },
   themeButton: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingVertical: 12 },
@@ -469,49 +479,49 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   themeButtonText: { color: theme.textMuted, fontWeight: "700" },
   themeButtonTextActive: { color: theme.cyan },
   fieldRow: { marginBottom: 12 },
-  label: { color: theme.cyan, fontWeight: "800", fontSize: 11, letterSpacing: 1.1, marginBottom: 8, textTransform: "uppercase" },
+  label: { color: theme.cyan, fontWeight: "700", fontSize: 11, letterSpacing: 0.3, marginBottom: 8, },
   input: { backgroundColor: theme.panelStrong, color: theme.text, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: theme.borderStrong, fontSize: 15 },
   previewWrap: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 16, backgroundColor: theme.panelSoft, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: theme.borderSoft },
   previewAvatarPressed: { opacity: 0.86, transform: [{ scale: 0.98 }] },
   previewInfo: { flex: 1 },
-  previewName: { color: theme.text, fontWeight: "900", fontSize: 18, marginBottom: 4 },
-  previewMeta: { color: theme.cyan, fontWeight: "800", fontSize: 12, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 6 },
+  previewName: { color: theme.text, fontWeight: "700", fontSize: 18, marginBottom: 4 },
+  previewMeta: { color: theme.cyan, fontWeight: "700", fontSize: 12, letterSpacing: 0.3, marginBottom: 6 },
   previewHint: { color: theme.textDim, fontSize: 11 },
   tabRow: { flexDirection: "row", gap: 8, marginBottom: 18 },
   tabButton: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingVertical: 10, backgroundColor: theme.panelStrong },
   tabButtonActive: { borderColor: theme.cyan, backgroundColor: theme.chipBg },
-  tabText: { color: theme.textMuted, fontSize: 12, fontWeight: "800" },
+  tabText: { color: theme.textMuted, fontSize: 12, fontWeight: "700" },
   tabTextActive: { color: theme.cyan },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   gridRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   choiceButton: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.panelStrong },
   choiceButtonActive: { backgroundColor: theme.chipBg, borderColor: theme.cyan },
   choiceButtonLocked: { opacity: 0.45 },
-  choiceText: { color: theme.textMuted, fontWeight: "800", fontSize: 12 },
+  choiceText: { color: theme.textMuted, fontWeight: "700", fontSize: 12 },
   choiceTextActive: { color: theme.cyan },
   choiceTextLocked: { color: theme.textDim },
   swatchButton: { width: "48%", minHeight: 46, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.panelStrong },
   swatchButtonActive: { borderColor: theme.cyan, backgroundColor: theme.chipBg },
   swatchDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" },
-  swatchText: { color: theme.textMuted, fontWeight: "800", fontSize: 12, flexShrink: 1 },
+  swatchText: { color: theme.textMuted, fontWeight: "700", fontSize: 12, flexShrink: 1 },
   outfitButton: { width: "48%", minHeight: 50, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.panelStrong },
   outfitStripe: { width: 7, height: 28, borderRadius: 999 },
   lockedBox: { alignItems: "center", paddingVertical: 14 },
-  lockedTitle: { color: theme.text, fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 6 },
+  lockedTitle: { color: theme.text, fontSize: 18, fontWeight: "700", marginTop: 8, marginBottom: 6 },
   lockedDesc: { color: theme.textMuted, fontSize: 14, textAlign: "center", lineHeight: 20, marginBottom: 16 },
   lockedProgress: { width: "100%", height: 8, backgroundColor: theme.border, borderRadius: 999, overflow: "hidden", marginBottom: 8 },
   lockedFill: { height: "100%", backgroundColor: theme.cyan, borderRadius: 999 },
   lockedXp: { color: theme.textMuted, fontSize: 13 },
   classInfo: { color: theme.textMuted, fontSize: 14, lineHeight: 20, marginBottom: 14 },
-  hl: { color: theme.cyan, fontWeight: "800" },
+  hl: { color: theme.cyan, fontWeight: "700" },
   classGrid: { gap: 10 },
   classCard: { flexDirection: "row", gap: 12, backgroundColor: theme.panelStrong, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: theme.border },
   classMark: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  classIcon: { fontSize: 15, fontWeight: "900" },
+  classIcon: { fontSize: 15, fontWeight: "700" },
   classBody: { flex: 1 },
-  className: { fontSize: 16, fontWeight: "900", marginBottom: 4 },
+  className: { fontSize: 16, fontWeight: "700", marginBottom: 4 },
   classDesc: { color: theme.textMuted, fontSize: 12, lineHeight: 17, marginBottom: 6 },
-  classActive: { fontSize: 10, fontWeight: "900", letterSpacing: 1.2, textTransform: "uppercase" },
+  classActive: { fontSize: 10, fontWeight: "700", letterSpacing: 0.3, },
   tutorialBtn: { flexDirection: "row", gap: 8, backgroundColor: "rgba(103,232,249,0.08)", borderWidth: 1, borderColor: "rgba(103,232,249,0.3)", borderRadius: 12, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
-  tutorialBtnText: { color: theme.cyan, fontWeight: "800", fontSize: 14 },
+  tutorialBtnText: { color: theme.cyan, fontWeight: "700", fontSize: 14 },
 });

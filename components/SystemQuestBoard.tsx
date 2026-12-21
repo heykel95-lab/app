@@ -134,13 +134,13 @@ export default function SystemQuestBoard({
         <View style={[styles.sideGlowRight, { backgroundColor: penaltyActive ? "rgba(248,113,113,0.14)" : theme.glowSoft }]} />
 
         <View style={[styles.topTag, { backgroundColor: theme.panelStrong, borderColor: theme.chipBorder }]}>
-          <Text style={[styles.topTagText, { color: theme.cyanBright }]}>QUEST INFO</Text>
+          <Text style={[styles.topTagText, { color: theme.cyanBright }]}>About today</Text>
         </View>
 
         <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
         {!!subtitle && <Text style={[styles.subtitle, { color: theme.textMuted }]}>{subtitle}</Text>}
 
-        <Text style={[styles.goal, { color: theme.cyanBright }]} >GOAL</Text>
+        <Text style={[styles.goal, { color: theme.cyanBright }]} >Goal</Text>
 
         <View style={styles.list}>
           {items.map((item) => (
@@ -167,7 +167,7 @@ export default function SystemQuestBoard({
         </View>
 
         <Text style={[styles.warning, { color: penaltyActive ? theme.danger : theme.textDim }]}>
-          WARNING : FAILURE TO COMPLETE THE DAILY QUEST WILL RESULT IN A PENALTY.
+          Unfinished challenges turn into catch-up challenges tomorrow.
         </Text>
 
         {showTimer && (
@@ -187,7 +187,7 @@ export default function SystemQuestBoard({
           ]}
         >
           <Text style={[styles.claimText, { color: "#ffffff" }]}>
-            {rewardClaimed ? "REWARD CLAIMED" : rewardText}
+            {rewardClaimed ? "Reward claimed" : rewardText}
           </Text>
         </Pressable>
       </View>
@@ -352,17 +352,17 @@ const styles = StyleSheet.create({
   topTagText: {
     color: brightCyan,
     fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
 
   title: {
     textAlign: "center",
     color: "#f8fbff",
     fontSize: 22,
-    fontWeight: "900",
+    fontWeight: "700",
     marginBottom: 6,
-    letterSpacing: 1,
+    letterSpacing: 0.3,
   },
   subtitle: {
     textAlign: "center",
@@ -376,10 +376,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: brightCyan,
     fontSize: 18,
-    fontWeight: "900",
+    fontWeight: "700",
     marginBottom: 16,
-    textShadowColor: "rgba(201,247,255,0.35)",
-    textShadowRadius: 8,
   },
 
   list: {
@@ -424,7 +422,7 @@ const styles = StyleSheet.create({
   },
   status: {
     textAlign: "center",
-    fontWeight: "800",
+    fontWeight: "700",
   },
   good: {
     color: "#22c55e",
@@ -466,7 +464,7 @@ const styles = StyleSheet.create({
   },
   claimText: {
     color: "#f8fbff",
-    fontWeight: "900",
+    fontWeight: "700",
     letterSpacing: 0.6,
   },
 });

@@ -138,7 +138,7 @@ export default function RewardBurst({ visible, xpGained, playerClass, avatar, st
             alignItems: "center", marginBottom: 20,
           }}>
             <Text style={[s.xpText, { color: colors[0] }]}>+{xpGained} XP</Text>
-            <Text style={s.xpSub}>{isPenalty ? "Penalty Quest Complete ✓" : "Daily Quest Cleared ✓"}</Text>
+            <Text style={s.xpSub}>{isPenalty ? "Catch-up complete" : "Daily challenges complete"}</Text>
           </Animated.View>
 
           {/* Stat gains */}
@@ -165,11 +165,11 @@ const s = StyleSheet.create({
   skipBtn:  { position: "absolute", top: 56, right: 20, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
   skipTxt:  { color: "#fff", fontWeight: "700", fontSize: 13 },
   tapHint:  { position: "absolute", bottom: 48, color: "rgba(255,255,255,0.3)", fontSize: 12 },
-  xpText:   { fontSize: 52, fontWeight: "900", letterSpacing: 1, textAlign: "center" },
-  xpSub:    { color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 8, opacity: 0.8, letterSpacing: 2 },
+  xpText:   { fontSize: 52, fontWeight: "700", letterSpacing: 0.3, textAlign: "center" },
+  xpSub:    { color: "#fff", fontSize: 16, fontWeight: "700", marginTop: 8, opacity: 0.8, letterSpacing: 0.3 },
   statRow:  { flexDirection: "row", gap: 12, flexWrap: "wrap", justifyContent: "center", paddingHorizontal: 24 },
   statPill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   statIcon: { fontSize: 16 },
-  statLabel:{ fontWeight: "900", fontSize: 13, letterSpacing: 0.5 },
-  statVal:  { fontWeight: "900", fontSize: 15 },
+  statLabel:{ fontWeight: "700", fontSize: 13, letterSpacing: 0.5 },
+  statVal:  { fontWeight: "700", fontSize: 15 },
 });
