@@ -1,6 +1,6 @@
 # Launch checklist
 
-What ARISE needs before it can be sold on Google Play and the App Store. Items are in the order they block you.
+What Questwell needs before it can be sold on Google Play and the App Store. Items are in the order they block you.
 
 ## Already done (21 December 2026)
 
@@ -16,12 +16,11 @@ What ARISE needs before it can be sold on Google Play and the App Store. Items a
 - Production builds make a Play Store bundle (AAB) and raise the build number automatically.
 - Expo template leftovers and unused components removed.
 
-## 1. Decide on the name
+## 1. Name
 
-"Solo Leveling: ARISE" is a well-known game by Netmarble (2024), and "Arise" is Solo Leveling's best-known catchphrase. A gamified self-improvement app called ARISE could draw a trademark complaint or a store rejection.
+The app is now called **Questwell** (renamed from ARISE on 21 December 2026 to stay clear of Netmarble's "Solo Leveling: ARISE"). Android package and iOS bundle ID: `com.heykel95.questwell`. The internal Expo slug stays `arise` so the existing EAS project keeps working; users never see it.
 
-- Search the name in the EUIPO, DPMA and USPTO trademark databases, in classes 9 (software) and 41/42.
-- Safer: choose your own distinct name before the first public release. Renaming later costs reviews, links and the package name.
+- Before the first public release, search "Questwell" in the EUIPO, DPMA and USPTO trademark databases (classes 9 and 41/42) and check that the store listings and a domain are free.
 
 ## 2. Host the backend
 
@@ -43,7 +42,7 @@ The app currently reaches the backend on your home Wi-Fi only.
 ## 4. Store accounts and forms
 
 - Google Play Console: one-time fee. New personal accounts must run a closed test with at least 12 testers for 14 days before going to production. Start this early.
-- Apple Developer Program: yearly fee. Apple also needs `ios.bundleIdentifier` (set to `com.heykel95.arise`; change it with the name if you rename).
+- Apple Developer Program: yearly fee. Apple also needs `ios.bundleIdentifier` (set to `com.heykel95.questwell`).
 - Play "Data safety" form and Apple "App Privacy" labels: answer them from the privacy policy (email, name, user content shared with friends; nothing sold, no tracking).
 - Content rating questionnaire on both stores.
 - Store listing: 5 to 8 phone screenshots, a 1024 x 500 feature graphic (Play), a short and a full description.

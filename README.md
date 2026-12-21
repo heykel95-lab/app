@@ -1,4 +1,4 @@
-# ARISE
+# Questwell
 
 A habit app that works like a game. Pick what you want to work on, get four daily challenges, check them off, earn XP and level up. It also has a task planner with a calendar, notes for each day, monthly goals, an avatar you can customise, and friends you can share with.
 

@@ -1,5 +1,5 @@
 /**
- * ARISE Database — sql.js (pure JavaScript SQLite, no compilation needed)
+ * Questwell Database — sql.js (pure JavaScript SQLite, no compilation needed)
  * Works on Windows, Mac, Linux without any build tools.
  */
 import initSqlJs, { Database as SqlJsDatabase } from "sql.js";

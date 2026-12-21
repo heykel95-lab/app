@@ -1,7 +1,7 @@
 /**
  * npm run phone
  *
- * Runs ARISE on a phone that cannot reach this computer directly, for example
+ * Runs Questwell on a phone that cannot reach this computer directly, for example
  * when the Wi-Fi blocks devices from talking to each other (client isolation),
  * or when the phone is on mobile data.
  *

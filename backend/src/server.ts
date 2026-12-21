@@ -67,7 +67,7 @@ app.use(
     if ((err as Error & { status?: number }).status === 413) {
       res.status(413).json({ error: "This backup is too large. Your saved backup has not changed." }); return;
     }
-    console.error("[ARISE Backend Error]", err.message);
+    console.error("[Questwell Backend Error]", err.message);
     res.status(500).json({ error: "Internal server error" });
   }
 );
@@ -76,7 +76,7 @@ app.use(
 async function start() {
   await initDb();
   app.listen(PORT, () => {
-    console.log(`\n🗡  ARISE Backend running on http://localhost:${PORT}`);
+    console.log(`\n🗡  Questwell Backend running on http://localhost:${PORT}`);
     console.log(`   OpenAI key: ${process.env.OPENAI_API_KEY ? "✓ set" : "✗ missing"}`);
     console.log(`   Environment: ${process.env.NODE_ENV ?? "development"}\n`);
   });

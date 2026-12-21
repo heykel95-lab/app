@@ -1,5 +1,5 @@
 /**
- * ARISE colour tokens. One violet accent on neutral surfaces, in dark and light.
+ * Questwell colour tokens. One violet accent on neutral surfaces, in dark and light.
  * Key names are kept from the first theme so every screen picks these up.
  */
 export type AppThemeMode = "dark" | "light";

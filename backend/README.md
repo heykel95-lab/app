@@ -1,6 +1,6 @@
-# ARISE Backend
+# Questwell Backend
 
-Secure Express.js + TypeScript server for the ARISE productivity app.
+Secure Express.js + TypeScript server for the Questwell productivity app.
 
 Handles all OpenAI API calls server-side — your API key **never** lives in the mobile app.
 

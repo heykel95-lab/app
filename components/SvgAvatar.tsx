@@ -1,5 +1,5 @@
 /**
- * SvgAvatar: flat-illustration portrait (head and shoulders) for ARISE.
+ * SvgAvatar: flat-illustration portrait (head and shoulders) for Questwell.
  * Canvas: 200 x 280. Every option in AvatarConfig changes the drawing.
  *
  * The portrait is drawn in layers (back hair, body, head, eyes, mouth) so each

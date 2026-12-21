@@ -1,7 +1,7 @@
 /**
- * ARISE AI Client
+ * Questwell AI Client
  *
- * All AI calls go through the ARISE backend server, which holds the OpenAI key securely.
+ * All AI calls go through the Questwell backend server, which holds the OpenAI key securely.
  * The app never directly contacts OpenAI — your API key stays on the server only.
  *
  * Set EXPO_PUBLIC_ARISE_API_URL in your .env:
@@ -82,7 +82,7 @@ export async function generateAiDailyQuestSuggestions(params: GenerateQuestParam
     }
     return { quests: cleaned.slice(0, safeCount), source: data.source === "ai" ? "ai" : "fallback" };
   } catch (err) {
-    console.warn("[ARISE AI] Fallback:", err instanceof Error ? err.message : err);
+    console.warn("[Questwell AI] Fallback:", err instanceof Error ? err.message : err);
     return { quests: localFallback(focus, safeCount, userProvidedTitles), source: "fallback" };
   }
 }

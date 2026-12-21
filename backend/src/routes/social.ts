@@ -1,5 +1,5 @@
 /**
- * ARISE Social Routes — Email + Password auth with reset
+ * Questwell Social Routes — Email + Password auth with reset
  *
  * POST /api/social/register           — email + password + display_name
  * POST /api/social/login              — email + password → JWT

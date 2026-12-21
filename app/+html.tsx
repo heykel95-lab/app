@@ -9,7 +9,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <title>ARISE</title>
+        <title>Questwell</title>
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: "body, svg text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }" }} />
       </head>

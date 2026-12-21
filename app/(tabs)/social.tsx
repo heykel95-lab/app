@@ -180,7 +180,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
   if (view === "landing") return (
     <View style={[s.screen, {alignItems:"center"}]}>
       <AriseLogo size={80} variant="icon"/>
-      <Text style={[s.title, {textAlign:"center", marginTop:16}]}>ARISE Social</Text>
+      <Text style={[s.title, {textAlign:"center", marginTop:16}]}>Questwell Friends</Text>
       <Text style={[s.subtitle, {textAlign:"center"}]}>
         Connect with friends, share tasks and challenges,{"\n"}and track each other&apos;s progress.
       </Text>

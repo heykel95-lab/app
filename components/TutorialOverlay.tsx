@@ -1,5 +1,5 @@
 /**
- * ARISE First-Launch Tutorial
+ * Questwell First-Launch Tutorial
  * Full-screen illustrated onboarding — runs once after onboarding completes.
  * - Top 3/4: SVG illustration of the screen being explained with callouts
  * - Bottom 1/4: Short description + chain-of-steps progress logos
@@ -42,7 +42,7 @@ type TutStep = {
 const STEPS: TutStep[] = [
   {
     id: "welcome",
-    title: "Welcome to ARISE",
+    title: "Welcome to Questwell",
     desc: "Challenges, tasks, notes and goals in one daily routine. Here is a one-minute tour.",
     chainActive: -1,
     screen: "overview",
@@ -148,7 +148,7 @@ function IllustrationOverview() {
     <Svg width={W} height={H * 0.62} viewBox={`0 0 ${W} ${H * 0.62}`}>
       <Rect width={W} height={H * 0.62} fill={DARK}/>
       {/* Title */}
-      <SvgText x={W/2} y={52} textAnchor="middle" fill={CYAN} fontSize={22} fontWeight="700" letterSpacing="0.3">ARISE</SvgText>
+      <SvgText x={W/2} y={52} textAnchor="middle" fill={CYAN} fontSize={22} fontWeight="700" letterSpacing="0.3">Questwell</SvgText>
       <SvgText x={W/2} y={76} textAnchor="middle" fill={MUTED} fontSize={12}>Daily habits, built like a game</SvgText>
 
       {/* Central loop: 6 icons in a hexagon */}

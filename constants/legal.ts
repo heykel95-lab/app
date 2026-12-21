@@ -11,7 +11,7 @@ export const LEGAL_UPDATED = "21 December 2026";
 export const PRIVACY_POLICY: { heading: string; body: string }[] = [
   {
     heading: "Who is responsible",
-    body: "ARISE is provided by [YOUR NAME OR COMPANY], [POSTAL ADDRESS]. Contact: [CONTACT EMAIL].",
+    body: "Questwell is provided by [YOUR NAME OR COMPANY], [POSTAL ADDRESS]. Contact: [CONTACT EMAIL].",
   },
   {
     heading: "Data that stays on your phone",
@@ -47,26 +47,26 @@ export const PRIVACY_POLICY: { heading: string; body: string }[] = [
   },
   {
     heading: "Children",
-    body: "ARISE is not intended for children under 16.",
+    body: "Questwell is not intended for children under 16.",
   },
 ];
 
 export const TERMS_OF_USE: { heading: string; body: string }[] = [
   {
     heading: "The service",
-    body: "ARISE helps you build habits with daily challenges, tasks, notes and goals. Suggestions are general self-improvement ideas, not medical, fitness or psychological advice. Choose challenges that are safe for you.",
+    body: "Questwell helps you build habits with daily challenges, tasks, notes and goals. Suggestions are general self-improvement ideas, not medical, fitness or psychological advice. Choose challenges that are safe for you.",
   },
   {
     heading: "Your account",
-    body: "Keep your password private. You are responsible for what you share with friends. Do not use ARISE to harass others or share unlawful content. We may suspend accounts that do.",
+    body: "Keep your password private. You are responsible for what you share with friends. Do not use Questwell to harass others or share unlawful content. We may suspend accounts that do.",
   },
   {
     heading: "Availability",
-    body: "We work to keep ARISE running but cannot promise it will always be available or error-free. Features may change.",
+    body: "We work to keep Questwell running but cannot promise it will always be available or error-free. Features may change.",
   },
   {
     heading: "Liability",
-    body: "ARISE is provided as is. To the extent the law allows, we are not liable for indirect damages or lost data. Nothing here limits liability that cannot be limited by law.",
+    body: "Questwell is provided as is. To the extent the law allows, we are not liable for indirect damages or lost data. Nothing here limits liability that cannot be limited by law.",
   },
   {
     heading: "Contact",

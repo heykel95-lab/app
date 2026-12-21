@@ -1,4 +1,4 @@
-# ARISE Social Feature — Setup Guide
+# Questwell Social Feature — Setup Guide
 
 ## Quick Start
 

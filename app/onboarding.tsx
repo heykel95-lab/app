@@ -47,7 +47,7 @@ export default function OnboardingScreen() {
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}>
-        <View style={s.top}><Text style={s.brand}>ARISE</Text><Text style={s.muted}>{step === "focus" ? "1" : "2"} of 2</Text></View>
+        <View style={s.top}><Text style={s.brand}>Questwell</Text><Text style={s.muted}>{step === "focus" ? "1" : "2"} of 2</Text></View>
         {step === "focus" ? <>
           <Text accessibilityRole="header" style={s.title}>Start with one small win.</Text>
           <Text style={s.description}>What would you like to make time for? Pick a focus for your first challenge.</Text>
@@ -60,7 +60,7 @@ export default function OnboardingScreen() {
           </View>
           <Pressable accessibilityRole="button" onPress={() => { setTitle(suggestions[focus](minutes)); setStep("quest"); }} style={s.primary}><Text style={s.primaryText}>Choose my first challenge</Text><Ionicons name="arrow-forward" size={19} color="#fff" /></Pressable>
           <Text style={s.note}>No account needed. Change your focus any time.</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/backups")} style={s.secondary}><Text style={s.link}>Already use ARISE? Restore a backup</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/backups")} style={s.secondary}><Text style={s.link}>Already use Questwell? Restore a backup</Text></Pressable>
         </> : <>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to focus selection" onPress={() => setStep("focus")} style={s.back}><Ionicons name="arrow-back" size={20} color={theme.textMuted} /><Text style={s.muted}>Change focus</Text></Pressable>
           <Text accessibilityRole="header" style={s.title}>Make it fit your day.</Text>

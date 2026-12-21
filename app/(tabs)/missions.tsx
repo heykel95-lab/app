@@ -852,14 +852,14 @@ export default function MissionsScreen() {
   function shareProgress() {
     const t = missions.filter(m=>m.section==="today");
     Share.share({ message: [
-      "ARISE — My Progress",
+      "Questwell — My Progress",
       "\nToday's Tasks:",
       t.map(m=>`${m.done?"✓":"○"} ${m.title}`).join("\n")||"None",
       "\nChallenges:",
       dailyChallenges.map(c=>`${c.done?"✓":"○"} ${c.title}`).join("\n")||"None",
       "\nLife Goals:",
       goals.filter(g=>!g.terminatedAt).map(g=>`• ${g.title}`).join("\n")||"None",
-      "\nShared from ARISE",
+      "\nShared from Questwell",
     ].join("\n") });
   }
 

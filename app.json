@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "ARISE",
+    "name": "Questwell",
     "slug": "arise",
     "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "arise",
+    "scheme": "questwell",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.heykel95.arise"
+      "bundleIdentifier": "com.heykel95.questwell"
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +21,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.heykel95.arise",
+      "package": "com.heykel95.questwell",
       "usesCleartextTraffic": true
     },
     "web": {

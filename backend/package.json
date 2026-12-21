@@ -1,7 +1,7 @@
 {
-  "name": "arise-backend",
+  "name": "questwell-backend",
   "version": "1.0.0",
-  "description": "ARISE productivity app backend \u2014 quest AI, user data, notifications",
+  "description": "Questwell productivity app backend \u2014 quest AI, user data, notifications",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",

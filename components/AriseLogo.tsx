@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 
 type Props = {
   size?: number;
@@ -24,8 +24,8 @@ function IconLogo({ size }: { size: number }) {
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="120" height="120" rx="30" fill="url(#ariseMarkBg)" />
-        <Path d="M 36 88 L 60 32 L 84 88" stroke="#ffffff" strokeWidth="13" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M 49 70 L 71 70" stroke="#ffffff" strokeWidth="11" strokeLinecap="round" />
+        <Circle cx="58" cy="56" r="25" stroke="#ffffff" strokeWidth="13" fill="none" />
+        <Path d="M 63 72 C 70 82 80 87 92 86" stroke="#ffffff" strokeWidth="12" fill="none" strokeLinecap="round" />
       </Svg>
     </View>
   );
@@ -44,7 +44,7 @@ function WordmarkLogo({ size }: { size: number }) {
           fontWeight="700"
           letterSpacing="0.3"
         >
-          ARISE
+          Questwell
         </SvgText>
         <Rect x="0" y={height - 5} width={size * 0.36} height="3" rx="1.5" fill="#8b5cf6" />
       </Svg>

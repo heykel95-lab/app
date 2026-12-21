@@ -150,7 +150,7 @@ export async function generateQuests(input: GenerateQuestsInput): Promise<Genera
     ? `Do not include any of these already-provided quests: ${userProvidedTitles.map((t) => `"${t}"`).join(", ")}. `
     : "";
 
-  const systemPrompt = `You write daily challenges for ARISE, a habit app. You generate short, practical, actionable daily self-improvement challenges for real people.
+  const systemPrompt = `You write daily challenges for Questwell, a habit app. You generate short, practical, actionable daily self-improvement challenges for real people.
 
 Rules:
 - Each quest must be 3–10 words, clear, specific, and achievable in one day
