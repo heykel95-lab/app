@@ -50,11 +50,16 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "72843ade-242c-47bd-a71c-4725c894b863"
+        "projectId": "b3107829-7c0d-42c2-99d5-49bc87393252"
       }
     },
-    "backgroundColor": "#f5f6fa"
+    "backgroundColor": "#f5f6fa",
+    "owner": "heykel.kh"
   }
 }
