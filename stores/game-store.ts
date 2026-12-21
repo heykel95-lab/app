@@ -351,7 +351,7 @@ function calculateDailyStatRewards(challenges: DailyChallenge[], focus: string):
   return reward;
 }
 
-function getLocalDayKey(date = new Date()): string {
+export function getLocalDayKey(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 

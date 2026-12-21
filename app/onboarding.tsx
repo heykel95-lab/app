@@ -6,6 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGameStore } from "../stores/game-store";
 import { useSystemTheme } from "../hooks/use-system-theme";
 import { useStoreReady } from "../hooks/use-store-ready";
+import GradientHero from "../components/GradientHero";
+import AriseLogo from "../components/AriseLogo";
+import { fonts } from "../constants/typography";
 
 const focuses = [
   { name: "Discipline", icon: "time-outline", detail: "Make space for what matters." },
@@ -47,8 +50,20 @@ export default function OnboardingScreen() {
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}>
-        <View style={s.top}><Text style={s.brand}>Questwell</Text><Text style={s.muted}>{step === "focus" ? "1" : "2"} of 2</Text></View>
+        <View style={s.top}>
+          <View style={s.brandRow}><AriseLogo size={30} variant="icon" /><Text style={s.brand}>Questwell</Text></View>
+          <View style={s.stepPill}><Text style={s.stepText}>Step {step === "focus" ? "1" : "2"} of 2</Text></View>
+        </View>
         {step === "focus" ? <>
+          <GradientHero style={{ marginBottom: 28 }}>
+            <Text style={s.heroTitle}>Daily challenges that build your character.</Text>
+            <Text style={s.heroText}>Pick a few small challenges each day. Finish them, earn XP and watch your avatar grow with you.</Text>
+            <View style={s.heroPoints}>
+              {([["trophy-outline", "Daily challenges"], ["trending-up-outline", "Levels and streaks"], ["calendar-outline", "Tasks and goals"]] as const).map(([icon, label]) => (
+                <View key={label} style={s.heroPoint}><Ionicons name={icon} size={14} color="#fff" /><Text style={s.heroPointText}>{label}</Text></View>
+              ))}
+            </View>
+          </GradientHero>
           <Text accessibilityRole="header" style={s.title}>Start with one small win.</Text>
           <Text style={s.description}>What would you like to make time for? Pick a focus for your first challenge.</Text>
           <View style={s.options} accessibilityRole="radiogroup">
@@ -80,21 +95,29 @@ export default function OnboardingScreen() {
 const styles = (t: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: t.bg },
   content: { flexGrow: 1, paddingHorizontal: 24, width: "100%", maxWidth: 560, alignSelf: "center" },
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 32 },
-  brand: { color: t.text, fontSize: 18, fontWeight: "800", letterSpacing: 2 },
-  title: { color: t.text, fontSize: 32, fontWeight: "700", lineHeight: 39, marginBottom: 12 },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  stepPill: { backgroundColor: t.chipBg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  stepText: { color: t.glow, fontSize: 12, fontFamily: fonts.bold },
+  heroTitle: { color: "#fff", fontSize: 26, lineHeight: 33, fontFamily: fonts.extrabold, letterSpacing: -0.5 },
+  heroText: { color: "rgba(255,255,255,0.86)", fontSize: 15, lineHeight: 22, marginTop: 10 },
+  heroPoints: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 18 },
+  heroPoint: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  heroPointText: { color: "#fff", fontSize: 12, fontFamily: fonts.semibold },
+  brand: { color: t.text, fontSize: 20, fontFamily: fonts.extrabold, letterSpacing: -0.3 },
+  title: { color: t.text, fontSize: 28, fontFamily: fonts.extrabold, lineHeight: 35, letterSpacing: -0.5, marginBottom: 10 },
   description: { color: t.textMuted, fontSize: 16, lineHeight: 24, marginBottom: 24 },
   muted: { color: t.textMuted, fontSize: 14, lineHeight: 21 },
-  options: { gap: 10, marginBottom: 16 }, option: { flexDirection: "row", gap: 14, alignItems: "center", borderWidth: 1, borderColor: t.border, backgroundColor: t.panel, borderRadius: 16, padding: 16 },
+  options: { gap: 10, marginBottom: 16 }, option: { flexDirection: "row", gap: 14, alignItems: "center", borderWidth: 1.5, borderColor: t.border, backgroundColor: t.panel, borderRadius: 18, padding: 16, boxShadow: t.shadow },
   selected: { borderColor: t.glow, backgroundColor: t.chipBg }, flex: { flex: 1 },
-  optionTitle: { fontSize: 16, color: t.text, fontWeight: "600", marginBottom: 3 },
-  primary: { backgroundColor: t.action, borderRadius: 14, padding: 17, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 20 },
-  primaryText: { color: "#fff", fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  optionTitle: { fontSize: 16, color: t.text, fontFamily: fonts.bold, marginBottom: 2 },
+  primary: { backgroundColor: t.action, borderRadius: 16, padding: 17, boxShadow: t.shadowStrong, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 20 },
+  primaryText: { color: "#fff", fontSize: 16, fontFamily: fonts.bold, flexShrink: 1 },
   note: { color: t.textMuted, fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 16 },
   secondary: { minHeight: 48, justifyContent: "center", alignItems: "center", marginTop: 8 }, link: { color: t.glow, fontSize: 14, textAlign: "center" },
   back: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, marginBottom: 16 },
   times: { flexDirection: "row", gap: 10, marginBottom: 24 }, time: { flex: 1, alignItems: "center", paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: t.border, backgroundColor: t.panel },
-  label: { color: t.text, fontSize: 15, fontWeight: "600", marginBottom: 10 },
+  label: { color: t.text, fontSize: 15, fontFamily: fonts.bold, marginBottom: 10 },
   input: { color: t.text, backgroundColor: t.panel, borderWidth: 1, borderColor: t.borderStrong, borderRadius: 16, padding: 16, minHeight: 110, textAlignVertical: "top", fontSize: 18, lineHeight: 27, marginBottom: 14 },
   disabled: { opacity: 0.5 }, pressed: { opacity: 0.8 },
 });

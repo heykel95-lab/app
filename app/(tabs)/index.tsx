@@ -11,6 +11,7 @@ import { fonts } from "../../constants/typography";
 import { useSystemTheme } from "../../hooks/use-system-theme";
 import { useStoreReady } from "../../hooks/use-store-ready";
 import { useGameStore, getLevel, getXpIntoLevel, getXpForNextLevel } from "../../stores/game-store";
+import { summarizeWeek } from "../../lib/week";
 
 function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -39,6 +40,9 @@ export default function Home() {
   const dateLine = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const todayTasks = missions.filter(m => m.dueAt && sameDay(new Date(m.dueAt), now));
   const openTasks = todayTasks.filter(m => !m.done);
+  const week = summarizeWeek({ questHistory: store.questHistory, missions, goals: store.goals });
+  const reviewDay = now.getDay() === 0 || now.getDay() === 1;
+  const todayKey = now.toDateString();
 
   function claimReward() {
     store.checkDailyQuestState();
@@ -95,10 +99,28 @@ export default function Home() {
         </View>)}
       </View>
 
+      <Pressable accessibilityRole="button" accessibilityLabel="Open your weekly review" onPress={() => router.push("/weekly-review")} style={({ pressed }) => [s.card, pressed && s.pressed]}>
+        <View style={s.rowHead}>
+          <View style={s.flex}>
+            <Text style={s.title}>{reviewDay ? "Your weekly review is ready" : "Your week"}</Text>
+            <Text style={s.muted}>{week.daysWon} {week.daysWon === 1 ? "day" : "days"} won · {week.tasksDone} {week.tasksDone === 1 ? "task" : "tasks"} done</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.textDim} />
+        </View>
+        <View style={s.weekRow}>
+          {week.days.map(day => <View key={day.key} style={s.weekCol}>
+            <View style={[s.weekDot, day.won && s.weekDotWon, day.date.toDateString() === todayKey && !day.won && s.weekDotToday]}>
+              {day.won ? <Ionicons name="checkmark" size={13} color="#fff" /> : day.tasks ? <Text style={s.weekCount}>{day.tasks}</Text> : null}
+            </View>
+            <Text style={[s.weekLabel, day.date.toDateString() === todayKey && { color: theme.glow }]}>{day.label}</Text>
+          </View>)}
+        </View>
+      </Pressable>
+
       <View style={s.card}>
         <View style={s.rowHead}>
           <Text style={s.title}>Today’s challenges</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/quests")} hitSlop={8}><Text style={s.link}>See all</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/quests")} hitSlop={8} style={s.editBtn}><Ionicons name="create-outline" size={15} color={theme.glow} /><Text style={s.link}>Edit</Text></Pressable>
         </View>
         <View style={s.list}>
           {dailyChallenges.map(challenge => <Pressable key={challenge.id} accessibilityRole="checkbox" accessibilityLabel={challenge.title} accessibilityState={{ checked: challenge.done, disabled: dailyRewardClaimed || penaltyActive }} disabled={dailyRewardClaimed || penaltyActive} onPress={() => { store.checkDailyQuestState(); store.toggleDailyChallenge(challenge.id); }} style={({ pressed }) => [s.challenge, challenge.done && s.challengeDone, pressed && s.pressed]}>
@@ -173,6 +195,7 @@ const styles = (t: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   muted: { color: t.textMuted, fontSize: 13, lineHeight: 20 },
   body: { color: t.textMuted, fontSize: 15, lineHeight: 23, marginTop: 10 },
   link: { color: t.glow, fontSize: 14, fontFamily: fonts.semibold },
+  editBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: t.chipBg },
   list: { marginTop: 14, gap: 8 },
   challenge: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: t.panelSoft, borderWidth: 1, borderColor: t.borderSoft },
   challengeDone: { backgroundColor: t.glowSoft2 },
@@ -189,5 +212,12 @@ const styles = (t: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   emptyTitle: { color: t.text, fontSize: 15, fontFamily: fonts.semibold },
   track: { height: 8, backgroundColor: t.borderSoft, borderRadius: 4, overflow: "hidden", marginVertical: 8 },
   fill: { height: "100%", borderRadius: 4, backgroundColor: t.glow },
+  weekRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 14 },
+  weekCol: { alignItems: "center", gap: 6, flex: 1 },
+  weekDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: t.borderSoft, backgroundColor: t.panelSoft, alignItems: "center", justifyContent: "center" },
+  weekDotWon: { backgroundColor: t.action, borderColor: t.action },
+  weekDotToday: { borderColor: t.glow },
+  weekCount: { color: t.textSoft, fontSize: 11, fontFamily: fonts.bold },
+  weekLabel: { color: t.textMuted, fontSize: 12, fontFamily: fonts.semibold },
   character: { flexDirection: "row", alignItems: "center", gap: 16 }, flex: { flex: 1 }, pressed: { opacity: 0.8 },
 });

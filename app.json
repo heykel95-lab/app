@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "Questwell",
+    "description": "Daily challenges that build your character. Earn XP, keep streaks, plan tasks and grow your avatar.",
     "slug": "arise",
     "version": "1.9.0",
     "orientation": "portrait",

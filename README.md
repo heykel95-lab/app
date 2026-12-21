@@ -1,5 +1,7 @@
 # Questwell
 
+**Daily challenges that build your character.**
+
 A habit app that works like a game. Pick what you want to work on, get four daily challenges, check them off, earn XP and level up. It also has a task planner with a calendar, notes for each day, monthly goals, an avatar you can customise, and friends you can share with.
 
 Built with Expo (React Native, SDK 58) and a small Node.js backend.
@@ -8,7 +10,8 @@ Built with Expo (React Native, SDK 58) and a small Node.js backend.
 
 ```
 app/                 Screens (Expo Router)
-  (tabs)/            Home, Challenges, Tasks, Friends, Profile
+  (tabs)/            Home, Tasks, Friends, Profile (Challenges opens from Home)
+  weekly-review.tsx  Monday-to-Sunday summary
   onboarding.tsx     First-run setup
   legal.tsx          Privacy policy and terms of use
 components/          Shared UI: avatar, status card, panels, tutorial

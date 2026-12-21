@@ -6,6 +6,7 @@ import {
 } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import ScreenHeader from "../../components/ScreenHeader";
 import GradientHero from "../../components/GradientHero";
 import ProgressRing from "../../components/ProgressRing";
@@ -218,7 +219,7 @@ export default function QuestsScreen() {
     <View style={styles.screen}>
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" showsVerticalScrollIndicator={false}>
 
-        <ScreenHeader subtitle="Challenges" caption="Small daily wins add up"/>
+        <ScreenHeader subtitle="Challenges" caption="Small daily wins add up" onBack={() => router.canGoBack() ? router.back() : router.replace("/")}/>
 
         <GradientHero style={{ marginBottom: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>

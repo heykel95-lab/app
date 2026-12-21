@@ -38,6 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" options={{ presentation: "fullScreenModal" }} />
           <Stack.Screen name="legal" />
           <Stack.Screen name="backups" />
+          <Stack.Screen name="weekly-review" />
         </Stack>
       </TutorialProvider>
     </GestureHandlerRootView>
