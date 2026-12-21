@@ -98,7 +98,7 @@ function AccountSheet({ visible, user, onClose, onSignedOut }: {
           ) : (
             <>
               <Text style={{ color: theme.textSoft, fontSize: 14, lineHeight: 20 }}>
-                This permanently deletes your account, friends and shared items. Your progress on this phone stays. Enter your password to confirm.
+                This permanently deletes your account, friends, shared items and account backup. Your progress on this phone stays. Enter your password to confirm.
               </Text>
               <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Password" placeholderTextColor={theme.textDim}
                 style={{ backgroundColor: theme.panel, color: theme.text, borderRadius: 12, borderWidth: 1, borderColor: theme.borderStrong, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 }} />
@@ -201,7 +201,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           <Text style={{color:theme.cyan, fontSize:15}}>← Back</Text>
         </Pressable>
         <Text style={s.title}>Create account</Text>
-        <Text style={s.subtitle}>Your progress and friends sync across devices.</Text>
+        <Text style={s.subtitle}>Connect with friends. Your tasks stay on this device unless you save an account backup in Profile settings.</Text>
         <TextInput value={displayName} onChangeText={setDisplayName} placeholder="Display name (e.g. Heykel)"
           placeholderTextColor={theme.textDim} style={s.input}/>
         <TextInput value={email} onChangeText={setEmail} placeholder="Email address"
@@ -335,7 +335,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
           padding:20, maxHeight:"85%", borderTopWidth:1, borderColor:theme.borderStrong}}>
           <View style={{flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:14}}>
             <Text style={{color:theme.text, fontWeight: "700", fontSize:17}}>Share with {friend.display_name}</Text>
-            <Pressable onPress={onClose} hitSlop={16}><Text style={{color:theme.textDim, fontSize:20}}>✕</Text></Pressable>
+            <Pressable onPress={onClose} hitSlop={16}><Ionicons name="close" size={22} color={theme.textDim} /></Pressable>
           </View>
           <TextInput value={message} onChangeText={setMessage}
             placeholder="Add a message… (optional)" placeholderTextColor={theme.textDim}
@@ -361,7 +361,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
                           <Ionicons name={TYPE_META[item.type].icon} size={15} color={theme.textMuted}/>
                         </View>
                         <Text style={{color:theme.text, flex:1, fontSize:13}} numberOfLines={1}>{item.title}</Text>
-                        <Text style={{color: wasSent ? theme.success : theme.cyan, fontWeight: "700"}}>{wasSent?"✓ Sent":"Send →"}</Text>
+                        <Text style={{color: wasSent ? theme.success : theme.cyan, fontWeight: "700"}}>{wasSent?"Sent":"Send →"}</Text>
                       </Pressable>
                     );
                   })}
@@ -458,7 +458,7 @@ export default function SocialScreen() {
   useFocusEffect(useCallback(() => {
     if (loggedIn) {
       loadAll();
-      SocialAPI.syncProfile(store.playerClass ?? "Unawakened", store.auraLevel ?? 0, store.xp ?? 0);
+      SocialAPI.syncProfile(store.playerClass ?? "Unawakened", store.auraLevel ?? 0, store.xp ?? 0).catch(() => {});
     }
   }, [loggedIn, store.playerClass, store.auraLevel, store.xp, loadAll]));
 
@@ -478,13 +478,13 @@ export default function SocialScreen() {
   async function acceptInboxItem(item: SharedItem) {
     if (item.type === "task") {
       store.addMission(item.title, "planned");
-      Alert.alert("Added! ✓", `"${item.title}" added to Unscheduled tasks`);
+      Alert.alert("Added to tasks", `"${item.title}" is in your unscheduled tasks.`);
     } else if (item.type === "goal") {
       store.addGoal(item.title, 21, "#38bdf8");
-      Alert.alert("Added! ✓", `Goal "${item.title}" added`);
+      Alert.alert("Goal added", `"${item.title}" is in your goals.`);
     } else if (item.type === "note") {
       store.addNote(item.title, item.body ?? "", "#1e293b");
-      Alert.alert("Saved! ✓", `Note "${item.title}" saved`);
+      Alert.alert("Note saved", `"${item.title}" is in your notes.`);
     } else {
       Alert.alert("Challenge", `"${item.title}"\n\nAdd this challenge to your day!`);
     }
@@ -632,7 +632,7 @@ export default function SocialScreen() {
               return (
                 <FriendCard key={u.id} user={u} action={
                   isFriend ? (
-                    <Text style={{color:theme.success,fontWeight:"700",fontSize:11}}>Friends ✓</Text>
+                    <Text style={{color:theme.success,fontWeight:"700",fontSize:11}}>Friends</Text>
                   ) : isPendOut ? (
                     <Text style={{color:theme.textDim,fontSize:11}}>Pending…</Text>
                   ) : (

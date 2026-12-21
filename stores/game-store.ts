@@ -541,7 +541,7 @@ export const useGameStore = create<GameStore>()(
 
       claimDailyQuestReward: () => {
         const { dailyChallenges, dailyRewardClaimed, xpMultiplier, penaltyActive, systemFocus, streak } = get();
-        if (!dailyChallenges.every((c) => c.done) || dailyRewardClaimed || penaltyActive) return;
+        if (!dailyChallenges.length || !dailyChallenges.every((c) => c.done) || dailyRewardClaimed || penaltyActive) return;
         // Update auraLevel on quest completion
         const questsDone = (get().questHistory.filter(h => h.completed).length) + 1;
         const newAuraFromQuests = Math.min(5, Math.floor(questsDone / 3));

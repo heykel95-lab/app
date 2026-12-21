@@ -8,6 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "test:progress": "node scripts/test-progress.cjs",
     "phone": "node scripts/phone.js"
   },
   "dependencies": {

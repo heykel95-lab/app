@@ -7,7 +7,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../../components/ScreenHeader";
 import { useSystemTheme } from "../../hooks/use-system-theme";
-import { generateAiDailyQuestSuggestions, checkBackendHealth } from "../../lib/ai";
+import { generateAiDailyQuestSuggestions } from "../../lib/ai";
 import { scheduleQuestReminderNotifications, sendPenaltyActivatedNotification } from "../../lib/notifications";
 import { useGameStore } from "../../stores/game-store";
 
@@ -73,7 +73,6 @@ export default function QuestsScreen() {
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [showPenaltyPopup, setShowPenaltyPopup] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
   const [showPenaltyBurst, setShowPenaltyBurst] = useState(false);
@@ -92,14 +91,16 @@ export default function QuestsScreen() {
     if (incoming.length) setSelectedFocuses(incoming);
   }, [systemFocus]);
 
-  // Sync slot text from store ONLY on first mount (not on every re-render after generate)
-  const didInitRef = useRef(false);
+  // Reload edits on a new cycle or restored titles, preserving in-progress typing.
+  const didInitRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!didInitRef.current && dailyChallenges.some((c) => c.title)) {
-      didInitRef.current = true;
+    const revision = JSON.stringify([dailyQuestStartedAt, dailyChallenges.map(challenge => challenge.title)]);
+    if (didInitRef.current !== revision) {
+      didInitRef.current = revision;
+      setOwnSlots(Array(dailyQuestCount).fill(false));
       setQuestEdits(fitToCount(dailyChallenges.map((challenge) => challenge.title), dailyQuestCount));
     }
-  }, [dailyChallenges, dailyQuestCount]);
+  }, [dailyChallenges, dailyQuestCount, dailyQuestStartedAt]);
 
   useEffect(() => {
     setQuestEdits((current) => fitToCount(current, dailyQuestCount));
@@ -123,7 +124,6 @@ export default function QuestsScreen() {
     }
   }, [penaltyActive, penaltyChallenges]);
 
-  useEffect(() => { checkBackendHealth().then(setBackendOnline); }, []);
 
   const dailyQuestCompleted = useMemo(() => dailyChallenges.every((c) => c.done), [dailyChallenges]);
   const completedCount = useMemo(() => dailyChallenges.filter((c) => c.done).length, [dailyChallenges]);
@@ -135,11 +135,6 @@ export default function QuestsScreen() {
   const remainingMinutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
   const isCritical = remainingMs < 30 * 60 * 1000 && remainingMs > 0;
   const isUrgent = remainingMs < 2 * 60 * 60 * 1000 && remainingMs > 0;
-  const composedFocus = useMemo(() => {
-    const parts = [...selectedFocuses, ...selectedStyles];
-    if (isUsefulNote(optionalNote)) parts.push(optionalNote.trim());
-    return parts.join(" | ");
-  }, [selectedFocuses, selectedStyles, optionalNote]);
 
   function toggleFocus(focus: string) {
     setSelectedFocuses((prev) =>
@@ -177,9 +172,9 @@ export default function QuestsScreen() {
         setAiMessage("Your challenges are saved.");
       } else {
         const generated = await generateAiDailyQuestSuggestions({
-          focus: composedFocus || focusString,
+          focus: focusString,
           styles: selectedStyles,
-          note: optionalNote.trim() || undefined,
+          note: isUsefulNote(optionalNote) ? optionalNote.trim() : undefined,
           userProvidedTitles: keptTitles, // so the suggestions do not repeat them
           count: freshCount,
           userName: profile.name || undefined,
@@ -188,14 +183,14 @@ export default function QuestsScreen() {
         let aiIdx = 0;
         finalQuests = slotTexts.map((q, i) => {
           if (slotKeep[i]) return q.trim();
-          return generated[aiIdx++] ?? q.trim();
+          return generated.quests[aiIdx++] ?? q.trim();
         });
 
         const keptCount = dailyQuestCount - freshCount;
         if (keptCount > 0) {
           setAiMessage(`Kept your ${keptCount} challenge${keptCount > 1 ? "s" : ""}, ${freshCount} new.`);
         } else {
-          setAiMessage(backendOnline ? "Challenges generated for you." : "Using smart suggestions.");
+          setAiMessage(generated.source === "ai" ? "Suggestions ready. Edit any challenge to fit your day." : generated.source === "mixed" ? "Suggestions ready, with some ideas from the built-in library." : "Using the built-in challenge library. You can edit any suggestion.");
         }
       }
 
@@ -286,7 +281,8 @@ export default function QuestsScreen() {
                   <TextInput
                     value={optionalNote}
                     onChangeText={setOptionalNote}
-                    placeholder="Context note (e.g. 30 min · traveling)"
+                    placeholder="For example: 10 minutes to practice German"
+                    maxLength={300}
                     placeholderTextColor={theme.textDim}
                     style={styles.noteInput}
                   />

@@ -137,7 +137,7 @@ export interface GenerateQuestsResult {
 export async function generateQuests(input: GenerateQuestsInput): Promise<GenerateQuestsResult> {
   // The user's name is accepted for compatibility but never sent to the AI provider.
   const { focus, styles = [], note, userProvidedTitles = [], count } = input;
-  const safeCount = Math.max(1, Math.min(4, count));
+  const safeCount = Math.max(1, Math.min(6, count));
 
   if (!process.env.OPENAI_API_KEY) {
     const fallback = getFallback(focus, safeCount, userProvidedTitles);

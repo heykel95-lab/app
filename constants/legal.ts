@@ -15,11 +15,11 @@ export const PRIVACY_POLICY: { heading: string; body: string }[] = [
   },
   {
     heading: "Data that stays on your phone",
-    body: "Your challenges, tasks, notes (including photos you attach), goals, progress and avatar are stored only on your device. Profile details you enter (name, height, weight, age) also stay on your device. We do not receive this data.",
+    body: "Your challenges, tasks, notes (including photos you attach), goals, progress, avatar and profile details are saved on your device. If you choose to save an account backup, a copy of your tasks, note text, goals, challenges, progress, avatar and profile details (including name, height, weight and age if entered) is sent to our server. Photos and device reminders are excluded. Backups are manual and do not automatically sync devices.",
   },
   {
     heading: "Challenge suggestions",
-    body: "When you create challenges, the app sends your chosen focus areas, styles, any optional note you type and the titles of challenges you locked to our server. Our server passes this text to OpenAI to write suggestions. Your name and account details are not sent. OpenAI processes the text on our behalf and, under its API terms, does not use it to train models.",
+    body: "When you create challenges, the app sends your chosen focus areas, styles, any optional note you type and the titles of challenges you wrote to our server. Our server passes this text to OpenAI to write suggestions. Your name and account details are not sent. OpenAI processes the text on our behalf and, under its API terms, does not use it to train models.",
   },
   {
     heading: "Friends account (optional)",
@@ -31,11 +31,11 @@ export const PRIVACY_POLICY: { heading: string; body: string }[] = [
   },
   {
     heading: "How long we keep data",
-    body: "Account data is kept until you delete your account. Password reset links expire after one hour.",
+    body: "Account data, including your latest account backup if you saved one, is kept until you delete your account. Saving a new backup replaces the previous account backup. A local safety copy created before restoring stays on the device until you undo the restore, replace it with a later restore, or remove the app. Password reset links expire after one hour.",
   },
   {
     heading: "Deleting your data",
-    body: "Delete your account at any time in Friends > Account > Delete account. This removes your account, friend connections and shared items from our server immediately. Uninstalling the app removes the data stored on your phone.",
+    body: "Delete your account at any time in Friends > Account > Delete account. This removes your account, friend connections, shared items and account backup from our server immediately. Uninstalling the app removes the data stored on your phone.",
   },
   {
     heading: "Service providers",

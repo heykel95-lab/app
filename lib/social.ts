@@ -1,6 +1,25 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { parseBackup, type ProgressBackup } from "../backend/src/progress-backup";
 
-const API_BASE = (process.env.EXPO_PUBLIC_ARISE_API_URL ?? "http://localhost:3000") + "/api/social";
+const API_BASE = (process.env.EXPO_PUBLIC_ARISE_API_URL ?? "http://localhost:3000").replace(/\/$/, "") + "/api/social";
+
+async function backupRequest(body?: object): Promise<ProgressBackup | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(API_BASE + "/me/backup", {
+      method: body ? "POST" : "GET", headers: await makeHeaders(),
+      body: body ? JSON.stringify(body) : undefined, signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 404) throw new Error("Backups are not available on this server yet. Your device progress is safe.");
+    if (!response.ok || !data.ok) throw new Error(data.error || "Could not reach your backup. Please try again.");
+    return data.backup ? parseBackup(data.backup) : null;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw new Error("The server took too long to respond. Try again when your connection is stable.");
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
 
 async function getToken(): Promise<string | null> {
   return AsyncStorage.getItem("arise_social_token");
@@ -62,6 +81,8 @@ export type Friendship = {
 };
 
 export const SocialAPI = {
+  getBackup: () => backupRequest(),
+  saveBackup: (backup: ProgressBackup, expectedSavedAt: number | null) => backupRequest({ backup, expectedSavedAt }),
   async isLoggedIn(): Promise<boolean> {
     return !!(await getToken());
   },

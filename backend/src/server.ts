@@ -28,7 +28,7 @@ app.use(
       callback(new Error(`CORS: origin ${origin} not allowed`));
     },
     methods: ["GET", "POST"],
-    allowedHeaders: ["Content-Type", "X-App-Token"],
+    allowedHeaders: ["Content-Type", "X-App-Token", "Authorization"],
   })
 );
 
@@ -38,11 +38,12 @@ const limiter = rateLimit({
   max: parseInt(process.env.RATE_LIMIT_MAX ?? "60", 10),
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many requests — slow down, Hunter." },
+  message: { error: "Too many requests. Please try again in a few minutes." },
 });
 app.use(limiter);
 
 // ── Body parsing ──────────────────────────────────────────────────────────────
+app.use("/api/social/me/backup", express.json({ limit: "2mb" }));
 app.use(express.json({ limit: "10kb" }));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
@@ -63,6 +64,9 @@ app.use(
     res: express.Response,
     _next: express.NextFunction
   ) => {
+    if ((err as Error & { status?: number }).status === 413) {
+      res.status(413).json({ error: "This backup is too large. Your saved backup has not changed." }); return;
+    }
     console.error("[ARISE Backend Error]", err.message);
     res.status(500).json({ error: "Internal server error" });
   }

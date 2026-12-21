@@ -95,6 +95,12 @@ export async function initDb(): Promise<DB> {
 
   // Schema
   dbInstance.exec(`
+    CREATE TABLE IF NOT EXISTS progress_backups (
+      user_id TEXT PRIMARY KEY REFERENCES users(id),
+      payload TEXT NOT NULL,
+      saved_at INTEGER NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS users (
       id            TEXT PRIMARY KEY,
       email         TEXT UNIQUE NOT NULL,

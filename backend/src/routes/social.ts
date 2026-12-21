@@ -25,6 +25,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { v4 as uuid } from "uuid";
 import { getDb } from "../db";
+import { portableBackup } from "../progress-backup";
 const db = { prepare: (sql: string) => getDb().prepare(sql), exec: (sql: string) => getDb().exec(sql) };
 import { sendPasswordReset, sendWelcome, isEmailConfigured } from "../services/mailer";
 
@@ -44,6 +45,9 @@ function auth(req: Request, res: Response, next: NextFunction): void {
   if (!token) { res.status(401).json({ error: "No token — please sign in" }); return; }
   try {
     const payload = jwt.verify(token, JWT_SECRET) as { userId: string };
+    if (!db.prepare("SELECT id FROM users WHERE id=?").get(payload.userId)) {
+      res.status(401).json({ error: "Please sign in again." }); return;
+    }
     (req as any).userId = payload.userId;
     next();
   } catch {
@@ -182,6 +186,7 @@ socialRouter.post("/delete-account", auth, async (req, res) => {
   db.prepare("DELETE FROM shared_items WHERE from_id=? OR to_id=?").run(userId, userId);
   db.prepare("DELETE FROM friendships WHERE from_id=? OR to_id=?").run(userId, userId);
   db.prepare("DELETE FROM password_resets WHERE user_id=?").run(userId);
+  db.prepare("DELETE FROM progress_backups WHERE user_id=?").run(userId);
   db.prepare("DELETE FROM users WHERE id=?").run(userId);
   res.json({ ok: true });
 });
@@ -322,4 +327,27 @@ socialRouter.get("/inbox", auth, (req, res) => {
 socialRouter.post("/inbox/:id/seen", auth, (req, res) => {
   db.prepare("UPDATE shared_items SET seen=1 WHERE id=? AND to_id=?").run(req.params.id, (req as any).userId);
   res.json({ ok: true });
+});
+
+// Manual backups: no automatic merging or overwriting another device's progress.
+socialRouter.get("/me/backup", auth, (req, res) => {
+  const row = db.prepare("SELECT payload FROM progress_backups WHERE user_id=?").get((req as any).userId) as { payload: string } | undefined;
+  res.json({ ok: true, backup: row ? JSON.parse(row.payload) : null });
+});
+
+socialRouter.post("/me/backup", auth, (req, res) => {
+  try {
+    const backup = portableBackup(req.body.backup);
+    const userId = (req as any).userId;
+    const previous = db.prepare("SELECT saved_at FROM progress_backups WHERE user_id=?").get(userId) as { saved_at: number } | undefined;
+    if (req.body.expectedSavedAt !== (previous?.saved_at ?? null)) {
+      res.status(409).json({ error: "Your backup changed on another device. Refresh before replacing it." }); return;
+    }
+    backup.savedAt = Math.max(Date.now(), (previous?.saved_at ?? 0) + 1);
+    db.prepare("INSERT INTO progress_backups (user_id, payload, saved_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET payload=excluded.payload, saved_at=excluded.saved_at")
+      .run(userId, JSON.stringify(backup), backup.savedAt);
+    res.json({ ok: true, backup });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Could not save this backup." });
+  }
 });

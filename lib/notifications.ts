@@ -7,7 +7,7 @@ const isExpoGo =
   Constants.executionEnvironment === "storeClient" ||
   Constants.appOwnership === "expo";
 
-const notificationsEnabled = !(Platform.OS === "android" && isExpoGo);
+const notificationsEnabled = Platform.OS !== "web" && !(Platform.OS === "android" && isExpoGo);
 
 if (notificationsEnabled) {
   Notifications.setNotificationHandler({
@@ -77,9 +77,16 @@ function buildQuestStatusLines(
     .join("\n");
 }
 
-export async function clearQuestNotifications() {
+export async function clearAllProgressNotifications() {
   if (!notificationsEnabled) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+export async function clearQuestNotifications() {
+  if (!notificationsEnabled) return;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const types = ["daily_morning", "daily_afternoon", "deadline_warning"];
+  await Promise.all(scheduled.filter(item => types.includes(String(item.content.data?.type))).map(item => Notifications.cancelScheduledNotificationAsync(item.identifier)));
 }
 
 export async function scheduleQuestReminderNotifications(params: {
@@ -98,6 +105,7 @@ export async function scheduleQuestReminderNotifications(params: {
   const { systemFocus, dailyChallenges, dailyQuestStartedAt, dailyQuestDurationMs } =
     params;
 
+  if (!dailyChallenges.length || dailyChallenges.every(challenge => challenge.done)) return;
   const summary = buildQuestStatusLines(dailyChallenges);
   const deadline = new Date(dailyQuestStartedAt + dailyQuestDurationMs);
   const now = Date.now();
@@ -108,7 +116,7 @@ export async function scheduleQuestReminderNotifications(params: {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "ARISE // Morning System Reminder",
+      title: "Your next small win",
       body:
         `Focus: ${systemFocus}\n\n` +
         `Today's quests:\n${summary}\n\n` +
@@ -125,10 +133,10 @@ export async function scheduleQuestReminderNotifications(params: {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "ARISE // Afternoon Quest Check",
+      title: "A moment for your goals",
       body:
         `Daily quest status:\n${summary}\n\n` +
-        `Do not let the System assign a penalty quest.`,
+        `Pick one small step to finish today.`,
       data: { url: "/quests", type: "daily_afternoon" },
       sound: "default",
     },
@@ -147,11 +155,11 @@ export async function scheduleQuestReminderNotifications(params: {
 
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: "ARISE // Deadline Warning",
+        title: "Your daily challenges end soon",
         body:
           `Only about ${remainingMinutes} minutes remain before your daily quest window ends.\n\n` +
           `Unfinished quests:\n${summary}\n\n` +
-          `Miss it and a penalty quest will be assigned.`,
+          `There is still time for one small step.`,
         data: { url: "/quests", type: "deadline_warning" },
         sound: "default",
       },
@@ -176,10 +184,10 @@ export async function sendPenaltyActivatedNotification(params: {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "ARISE // Penalty Quest Assigned",
+      title: "Ready for a fresh start?",
       body:
-        `You failed to complete the daily quest in time.\n\n` +
-        `Penalty directive:\n${summary}\n\n` +
+        `Yesterday did not go to plan. Your progress still counts.\n\n` +
+        `Recovery challenges:\n${summary}\n\n` +
         `Open the app and recover momentum.`,
       data: { url: "/quests", type: "penalty_assigned" },
       sound: "default",
@@ -213,8 +221,8 @@ export async function scheduleMissionReminder(params: {
   try {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "ARISE // Mission Due",
-        body: `📋 ${params.title}\nYour mission deadline is now.`,
+        title: "Task reminder",
+        body: `${params.title}\nThis is the time you set for this task.`,
         data: { url: "/missions", missionId: params.missionId },
         sound: "default",
       },

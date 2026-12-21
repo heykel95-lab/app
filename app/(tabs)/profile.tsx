@@ -161,6 +161,7 @@ export default function ProfileScreen() {
         <Modal visible={showSettings} transparent animationType="slide" onRequestClose={() => setShowSettings(false)}>
           <Pressable style={styles.modalOverlay} onPress={() => setShowSettings(false)} />
           <View style={styles.modalSheet}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, paddingBottom: 48 }}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Settings</Text>
@@ -196,7 +197,13 @@ export default function ProfileScreen() {
             ))}
 
             <View style={styles.settingsDivider} />
-            <Text style={styles.settingsLabel}>Tutorial</Text>
+            <Text style={styles.settingsLabel}>Your progress</Text>
+            <Pressable accessibilityRole="button" onPress={() => { setShowSettings(false); router.push("/backups"); }} style={styles.tutorialBtn}>
+              <Ionicons name="cloud-upload-outline" size={16} color={theme.cyan} />
+              <Text style={styles.tutorialBtnText}>Back up or restore progress</Text>
+            </Pressable>
+            <View style={styles.settingsDivider} />
+            <Text style={styles.settingsLabel}>Optional tour</Text>
             <Pressable onPress={() => {
               setShowSettings(false);
               setTimeout(() => InteractionManager.runAfterInteractions(startTutorial), 450);
@@ -215,6 +222,7 @@ export default function ProfileScreen() {
               <Ionicons name="document-text-outline" size={16} color={theme.cyan} />
               <Text style={styles.tutorialBtnText}>Terms of use</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </Modal>
 
@@ -454,7 +462,7 @@ const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.cr
   streakVal: { color: theme.text, fontSize: 21, fontWeight: "700" },
   streakLbl: { color: theme.textDim, fontSize: 10, fontWeight: "700", letterSpacing: 0.3, marginTop: 3 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
-  modalSheet: { backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 48, borderTopWidth: 1, borderColor: theme.borderStrong },
+  modalSheet: { maxHeight: "90%", backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: theme.borderStrong },
   modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.borderStrong, alignSelf: "center", marginBottom: 20 },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
   modalTitle: { color: theme.text, fontSize: 20, fontWeight: "700" },

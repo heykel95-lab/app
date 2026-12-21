@@ -59,7 +59,7 @@ function localFallback(focus: string, count: number, exclude: string[]): string[
   return pool.filter((t) => !excludeSet.has(t.toLowerCase())).sort(() => Math.random() - 0.5).slice(0, count);
 }
 
-export async function generateAiDailyQuestSuggestions(params: GenerateQuestParams): Promise<string[]> {
+export async function generateAiDailyQuestSuggestions(params: GenerateQuestParams): Promise<{ quests: string[]; source: "ai" | "fallback" | "mixed" }> {
   const { focus, styles = [], note, userProvidedTitles = [], count } = params;
   const safeCount = Math.max(1, Math.min(6, count));
 
@@ -78,12 +78,12 @@ export async function generateAiDailyQuestSuggestions(params: GenerateQuestParam
     const cleaned = uniqueTitles((data.quests ?? []).filter((q: unknown) => typeof q === "string" && (q as string).trim().length > 4));
     if (cleaned.length === 0) throw new Error("Empty");
     if (cleaned.length < safeCount) {
-      return uniqueTitles([...cleaned, ...localFallback(focus, safeCount - cleaned.length, [...userProvidedTitles, ...cleaned])]).slice(0, safeCount);
+      return { quests: uniqueTitles([...cleaned, ...localFallback(focus, safeCount - cleaned.length, [...userProvidedTitles, ...cleaned])]).slice(0, safeCount), source: data.source === "ai" ? "mixed" : "fallback" };
     }
-    return cleaned.slice(0, safeCount);
+    return { quests: cleaned.slice(0, safeCount), source: data.source === "ai" ? "ai" : "fallback" };
   } catch (err) {
     console.warn("[ARISE AI] Fallback:", err instanceof Error ? err.message : err);
-    return localFallback(focus, safeCount, userProvidedTitles);
+    return { quests: localFallback(focus, safeCount, userProvidedTitles), source: "fallback" };
   }
 }
 

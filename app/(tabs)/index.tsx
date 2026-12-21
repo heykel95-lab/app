@@ -1,139 +1,104 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
-import StatusWindow from "../../components/StatusWindow";
+import PackAvatar from "../../components/PackAvatar";
 import GoalTracker from "../../components/GoalTracker";
 import ScreenHeader from "../../components/ScreenHeader";
+import RewardBurst from "../../components/RewardBurst";
 import { useSystemTheme } from "../../hooks/use-system-theme";
-import { useGameStore, getLevel } from "../../stores/game-store";
-
-function greeting(date = new Date()) {
-  const h = date.getHours();
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
-}
+import { useStoreReady } from "../../hooks/use-store-ready";
+import { useGameStore, getLevel, getXpIntoLevel, getXpForNextLevel } from "../../stores/game-store";
 
 export default function Home() {
   const theme = useSystemTheme();
-  const { xp, profile, avatar, stats, playerClass, onboardingComplete, dailyChallenges, dailyRewardClaimed, penaltyActive } = useGameStore();
-  const level = getLevel(xp);
-  const styles = createStyles(theme);
-  const completedCount = dailyChallenges.filter((challenge) => challenge.done).length;
+  const ready = useStoreReady();
+  const store = useGameStore();
+  const [reward, setReward] = useState(0);
+  const s = styles(theme);
+  if (!ready) return <ActivityIndicator style={s.screen} color={theme.glow} accessibilityLabel="Loading your progress" />;
+  if (!store.onboardingComplete) return <Redirect href="/onboarding" />;
 
-  if (!onboardingComplete) {
-    return <Redirect href="/onboarding" />;
+  const { dailyChallenges, dailyRewardClaimed, penaltyActive, avatar, playerClass, xp, profile } = store;
+  const completed = dailyChallenges.filter(c => c.done).length;
+  const next = dailyChallenges.find(c => !c.done);
+  const allDone = dailyChallenges.length > 0 && completed === dailyChallenges.length;
+  const level = getLevel(xp);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const firstName = profile.name.trim().split(" ")[0];
+
+  function claimReward() {
+    store.checkDailyQuestState();
+    const before = useGameStore.getState().xp;
+    useGameStore.getState().claimDailyQuestReward();
+    const gained = useGameStore.getState().xp - before;
+    if (gained > 0) setReward(gained);
   }
 
-  const firstName = profile.name?.trim().split(" ")[0];
+  return <View style={s.screen}>
+    <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      <Text style={s.greeting}>{greeting}{firstName ? `, ${firstName}` : ""}</Text>
+      <ScreenHeader subtitle="Today" />
+      <View style={s.hero}>
+        <Text style={s.eyebrow}>{penaltyActive ? "A fresh start" : dailyRewardClaimed ? "Good work today" : allDone ? "You did it" : "Next up"}</Text>
+        <Text accessibilityRole="header" style={s.heroTitle}>{penaltyActive ? "Ease back into your routine." : dailyRewardClaimed ? "Your progress is adding up." : allDone ? "Collect your well-earned XP." : next?.title || "Make room for one small win."}</Text>
+        <Text style={s.body}>{penaltyActive ? "A missed day does not erase your progress. Open your recovery challenges when you are ready." : dailyRewardClaimed ? "Your reward is collected. Take a break, or plan what comes next." : allDone ? "Every challenge is complete. Your reward is ready." : "One action at a time. Mark it done when you finish."}</Text>
+        <Pressable accessibilityRole="button" onPress={() => {
+          if (!penaltyActive && allDone && !dailyRewardClaimed) claimReward();
+          else router.push(dailyRewardClaimed ? "/(tabs)/missions" : "/(tabs)/quests");
+        }} style={({ pressed }) => [s.primary, pressed && s.pressed]}>
+          <Text style={s.primaryText}>{penaltyActive ? "Open recovery challenges" : dailyRewardClaimed ? "Plan my next task" : allDone ? "Collect reward" : next ? "View my challenge" : "Create a challenge"}</Text>
+          <Ionicons name={allDone && !dailyRewardClaimed ? "sparkles-outline" : "arrow-forward"} size={20} color="#fff" />
+        </Pressable>
+      </View>
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <Text style={styles.greeting}>{greeting()}{firstName ? `, ${firstName}` : ""}</Text>
-        <ScreenHeader subtitle="Today" />
+      <View style={s.card}>
+        <View style={s.rowHead}><Text style={s.title}>Today’s challenges</Text><Text style={s.muted}>{completed} / {dailyChallenges.length}</Text></View>
+        <View accessibilityRole="progressbar" accessibilityLabel="Today's challenges completed" accessibilityValue={{ min: 0, max: Math.max(1, dailyChallenges.length), now: completed }} style={s.track}><View style={[s.fill, { width: `${dailyChallenges.length ? completed / dailyChallenges.length * 100 : 0}%` }]} /></View>
+        {dailyChallenges.map(challenge => <Pressable key={challenge.id} accessibilityRole="checkbox" accessibilityLabel={challenge.title} accessibilityState={{ checked: challenge.done, disabled: dailyRewardClaimed || penaltyActive }} disabled={dailyRewardClaimed || penaltyActive} onPress={() => { store.checkDailyQuestState(); store.toggleDailyChallenge(challenge.id); }} style={({ pressed }) => [s.challenge, pressed && s.pressed]}>
+          <Ionicons name={challenge.done ? "checkmark-circle" : "ellipse-outline"} size={24} color={challenge.done ? theme.success : theme.textMuted} />
+          <Text style={[s.challengeText, challenge.done && s.done]}>{challenge.title}</Text>
+        </Pressable>)}
+        {!dailyChallenges.length && <Text style={s.body}>Choose a challenge that fits your day.</Text>}
+        <Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/quests")} style={s.linkButton}><Text style={s.link}>Manage challenges</Text><Ionicons name="chevron-forward" size={16} color={theme.glow} /></Pressable>
+      </View>
 
-        {xp >= 120 && playerClass === "Unawakened" && (
-          <Pressable style={styles.unlockCard} onPress={() => router.push("/(tabs)/profile")}>
-            <View style={styles.unlockIcon}>
-              <Ionicons name="ribbon-outline" size={20} color={theme.warning} />
-            </View>
-            <View style={styles.unlockText}>
-              <Text style={styles.unlockTitle}>You can choose a class</Text>
-              <Text style={styles.unlockSub}>Open your profile to pick one.</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
-          </Pressable>
-        )}
-
-        <StatusWindow level={level} name={profile.name} playerClass={playerClass} xp={xp} avatar={avatar} stats={stats} />
-        <View style={styles.sectionSpacer} />
-        <ChallengesCard
-          completed={completedCount}
-          total={dailyChallenges.length}
-          challenges={dailyChallenges}
-          claimed={dailyRewardClaimed}
-          penaltyActive={penaltyActive}
-        />
-        <View style={styles.sectionSpacer} />
-        <GoalTracker />
-      </ScrollView>
-    </View>
-  );
-}
-
-function ChallengesCard({ completed, total, challenges, claimed, penaltyActive }: {
-  completed: number;
-  total: number;
-  challenges: { id: number; title: string; done: boolean }[];
-  claimed: boolean;
-  penaltyActive: boolean;
-}) {
-  const theme = useSystemTheme();
-  const styles = createStyles(theme);
-  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-  const statusColor = penaltyActive ? theme.danger : claimed ? theme.success : theme.glow;
-  const status = penaltyActive ? "Missed yesterday" : claimed ? "Reward claimed" : `${completed} of ${total} done`;
-
-  return (
-    <Pressable onPress={() => router.push("/quests")} style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}>
-      <View style={styles.cardHead}>
-        <View>
-          <Text style={styles.cardTitle}>Today&apos;s challenges</Text>
-          <Text style={[styles.cardSub, { color: statusColor }]}>{status}</Text>
+      <View style={[s.card, s.character]}>
+        <PackAvatar avatar={avatar} size={88} playerClass={playerClass} reactOnTap />
+        <View style={s.flex}>
+          <Text style={s.title}>Level {level}</Text>
+          <Text style={s.muted}>{getXpIntoLevel(xp)} / {getXpForNextLevel(xp)} XP to next level</Text>
+          <Text style={s.muted}>{store.streak.currentStreak > 0 ? `${store.streak.currentStreak}-day streak` : "Your story starts with small steps."}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/profile")} style={s.linkButton}><Text style={s.link}>{xp >= 120 && playerClass === "Unawakened" ? "Choose your class" : "View character"}</Text><Ionicons name="chevron-forward" size={16} color={theme.glow} /></Pressable>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
       </View>
-
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct}%`, backgroundColor: statusColor }]} />
-      </View>
-
-      <View style={styles.list}>
-        {challenges.slice(0, 4).map((challenge) => (
-          <View key={challenge.id} style={styles.row}>
-            <Ionicons
-              name={challenge.done ? "checkmark-circle" : "ellipse-outline"}
-              size={20}
-              color={challenge.done ? statusColor : theme.borderStrong}
-            />
-            <Text numberOfLines={1} style={[styles.rowText, challenge.done && styles.rowDone]}>
-              {challenge.title || "Empty slot"}
-            </Text>
-          </View>
-        ))}
-        {total === 0 && <Text style={styles.empty}>Create today&apos;s challenges to get started.</Text>}
-      </View>
-    </Pressable>
-  );
+      <GoalTracker />
+    </ScrollView>
+    <RewardBurst visible={reward > 0} xpGained={reward} avatar={avatar} playerClass={playerClass} statReward={store.lastStatReward} onDone={() => setReward(0)} />
+  </View>;
 }
 
-const createStyles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg },
-  scroll: { flex: 1 },
-  container: { padding: 18, paddingBottom: 120 },
-  greeting: { color: theme.textMuted, fontSize: 15, fontWeight: "500", marginTop: 4 },
-  sectionSpacer: { height: 14 },
-
-  unlockCard: {
-    flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: theme.panel,
-    borderWidth: 1, borderColor: theme.border, borderRadius: 16, padding: 14, marginBottom: 14,
-  },
-  unlockIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: theme.glowSoft },
-  unlockText: { flex: 1 },
-  unlockTitle: { color: theme.text, fontWeight: "700", fontSize: 15 },
-  unlockSub: { color: theme.textMuted, fontSize: 13, marginTop: 2 },
-
-  card: { backgroundColor: theme.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: theme.border },
-  cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  cardTitle: { color: theme.text, fontSize: 17, fontWeight: "700" },
-  cardSub: { fontSize: 13, fontWeight: "600", marginTop: 2 },
-  track: { height: 6, borderRadius: 999, backgroundColor: theme.borderSoft, overflow: "hidden", marginBottom: 12 },
-  fill: { height: "100%", borderRadius: 999 },
-  list: { gap: 10 },
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rowText: { flex: 1, fontSize: 15, color: theme.text },
-  rowDone: { color: theme.textDim, textDecorationLine: "line-through" },
-  empty: { color: theme.textDim, fontSize: 14, textAlign: "center", paddingVertical: 8 },
+const styles = (t: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: t.bg },
+  content: { padding: 20, paddingBottom: 32, width: "100%", maxWidth: 640, alignSelf: "center", gap: 16 },
+  greeting: { color: t.textMuted, fontSize: 15, marginTop: 4, marginBottom: -12 },
+  hero: { borderWidth: 1, borderColor: t.chipBorder, borderRadius: 22, padding: 22, backgroundColor: t.glowSoft, gap: 12 },
+  eyebrow: { color: t.glow, fontSize: 14, fontWeight: "700" },
+  heroTitle: { color: t.text, fontSize: 25, lineHeight: 33, fontWeight: "700" },
+  body: { color: t.textMuted, fontSize: 15, lineHeight: 23 },
+  primary: { marginTop: 6, backgroundColor: t.action, borderRadius: 14, padding: 16, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  primaryText: { color: "#fff", fontSize: 16, fontWeight: "700", flexShrink: 1 },
+  card: { backgroundColor: t.panel, borderRadius: 20, padding: 18, borderWidth: 1, borderColor: t.border },
+  rowHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  title: { color: t.text, fontSize: 17, fontWeight: "700" },
+  muted: { color: t.textMuted, fontSize: 13, lineHeight: 20 },
+  track: { height: 6, backgroundColor: t.borderSoft, borderRadius: 3, overflow: "hidden", marginTop: 14, marginBottom: 8 },
+  fill: { height: "100%", backgroundColor: t.glow },
+  challenge: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  challengeText: { color: t.text, flex: 1, fontSize: 16, lineHeight: 23 },
+  done: { color: t.textMuted, textDecorationLine: "line-through" },
+  linkButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 },
+  link: { color: t.glow, fontSize: 14, fontWeight: "600", flexShrink: 1 },
+  character: { flexDirection: "row", alignItems: "center", gap: 16 }, flex: { flex: 1 }, pressed: { opacity: 0.75 },
 });

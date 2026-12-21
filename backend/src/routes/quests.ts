@@ -9,8 +9,8 @@ const GenerateSchema = z.object({
   focus: z.string().min(1).max(100).trim(),
   styles: z.array(z.string().max(50)).max(6).optional().default([]),
   note: z.string().max(300).optional().default(""),
-  userProvidedTitles: z.array(z.string().max(100)).max(4).optional().default([]),
-  count: z.number().int().min(1).max(4).optional().default(4),
+  userProvidedTitles: z.array(z.string().max(200)).max(6).optional().default([]),
+  count: z.number().int().min(1).max(6).optional().default(4),
   userName: z.string().max(60).optional(),
 });
 
