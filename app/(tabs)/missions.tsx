@@ -134,12 +134,13 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
           paddingVertical: 9, paddingHorizontal: 12,
           backgroundColor: isActive ? theme.glowSoft : selected ? theme.chipBg : theme.panelStrong,
           borderRadius: 8, borderWidth: 1, borderLeftWidth: isActive ? 3 : 1,
-          borderColor: isActive ? "#a855f7" : selected ? "rgba(139,92,246,0.5)" : theme.borderSoft,
-          borderLeftColor: isActive ? "#a855f7" : selected ? "#a855f7" : theme.borderSoft,
+          borderColor: isActive ? theme.glow : selected ? theme.chipBorder : theme.borderSoft,
+          borderLeftColor: isActive || selected ? theme.glow : theme.borderSoft,
           opacity: mission.done && !selectMode ? 0.55 : 1,
         }}>
           {/* Drag handle — long press to drag */}
           <Pressable
+            accessibilityLabel="Hold and drag to reorder"
             onLongPress={() => {
               onDragStart?.();
               drag?.();
@@ -149,11 +150,11 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
             style={{
               width: 28, height: 32, borderRadius: 9,
               alignItems: "center", justifyContent: "center",
-              backgroundColor: isActive ? "rgba(168,85,247,0.18)" : "rgba(139,92,246,0.08)",
+              backgroundColor: isActive ? theme.glowSoft : theme.chipBg,
               borderWidth: 1,
-              borderColor: isActive ? "#a855f7" : "rgba(139,92,246,0.18)",
+              borderColor: isActive ? theme.glow : theme.chipBorder,
             }}>
-            <Ionicons name="reorder-three-outline" size={19} color={isActive ? "#a855f7" : theme.textMuted} />
+            <Ionicons name="reorder-three-outline" size={19} color={isActive ? theme.glow : theme.textMuted} />
           </Pressable>
 
           {/* Checkbox / select */}
@@ -201,10 +202,10 @@ function TaskRow({ mission, onToggle, onEdit, onSetDue, onDelete,
           {/* Actions */}
           {!selectMode && (
             <View style={{ flexDirection:"row", alignItems: "center", gap:2 }}>
-              <Pressable onPress={onSetDue} hitSlop={8} style={{ padding:4 }}>
+              <Pressable onPress={onSetDue} hitSlop={8} style={{ padding:4 }} accessibilityRole="button" accessibilityLabel="Set reminder">
                 <Ionicons name={mission.dueAt ? "notifications" : "time-outline"} size={16} color={theme.textMuted}/>
               </Pressable>
-              <Pressable onPress={onDelete} hitSlop={8} style={{ padding:4 }}>
+              <Pressable onPress={onDelete} hitSlop={8} style={{ padding:4 }} accessibilityRole="button" accessibilityLabel="Delete task">
                 <Ionicons name="trash-outline" size={16} color={theme.textMuted}/>
               </Pressable>
             </View>
@@ -336,13 +337,13 @@ function PhotoViewer({ images, startIndex, onClose, onUpdateImage, onDeleteImage
     <View style={{ flex: 1, backgroundColor: "#000" }}>
       <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between",
         paddingTop: 54, paddingHorizontal: 16, paddingBottom: 12 }}>
-        <Pressable onPress={onClose} hitSlop={16}>
+        <Pressable onPress={onClose} hitSlop={16} accessibilityRole="button" accessibilityLabel="Close">
           <Ionicons name="close" size={28} color="#fff" />
         </Pressable>
         {images.length > 1 && (
           <Text style={{ color:"#aaa", fontWeight:"700" }}>{currentIdx + 1} / {images.length}</Text>
         )}
-        <Pressable onPress={deletePhoto} hitSlop={16}>
+        <Pressable onPress={deletePhoto} hitSlop={16} accessibilityRole="button" accessibilityLabel="Delete photo">
           <Ionicons name="trash-outline" size={24} color="#ef4444" />
         </Pressable>
       </View>
@@ -352,13 +353,13 @@ function PhotoViewer({ images, startIndex, onClose, onUpdateImage, onDeleteImage
       </View>
 
       {images.length > 1 && currentIdx > 0 && (
-        <Pressable onPress={() => setCurrentIdx(i => i - 1)}
+        <Pressable onPress={() => setCurrentIdx(i => i - 1)} accessibilityRole="button" accessibilityLabel="Previous photo"
           style={{ position:"absolute", left:12, top:"50%", backgroundColor:"rgba(0,0,0,0.55)", borderRadius:22, padding:8 }}>
           <Ionicons name="chevron-back" size={28} color="#fff" />
         </Pressable>
       )}
       {images.length > 1 && currentIdx < images.length - 1 && (
-        <Pressable onPress={() => setCurrentIdx(i => i + 1)}
+        <Pressable onPress={() => setCurrentIdx(i => i + 1)} accessibilityRole="button" accessibilityLabel="Next photo"
           style={{ position:"absolute", right:12, top:"50%", backgroundColor:"rgba(0,0,0,0.55)", borderRadius:22, padding:8 }}>
           <Ionicons name="chevron-forward" size={28} color="#fff" />
         </Pressable>
@@ -537,7 +538,7 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex:1, backgroundColor: pageBg }}>
       <View style={{ flex:1, paddingTop: 52 }}>
         <View style={{ flexDirection:"row", alignItems:"center", paddingHorizontal: 16, marginBottom: 12 }}>
-          <Pressable onPress={onClose} hitSlop={16}>
+          <Pressable onPress={onClose} hitSlop={16} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="chevron-back" size={28} color={pageText}/>
           </Pressable>
           <TextInput
@@ -572,7 +573,7 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
           {lines.map((line, idx) => (
             <View key={line.id} style={{ flexDirection:"row", alignItems:"flex-start", gap:10, marginBottom:10 }}>
               {line.kind === "check" && (
-                <Pressable onPress={() => toggleDone(idx)}
+                <Pressable onPress={() => toggleDone(idx)} accessibilityRole="checkbox" accessibilityLabel="Done"
                   style={{ width:22, height:22, borderRadius:5, borderWidth:2, borderColor:line.done ? accent : pageMuted,
                     backgroundColor:line.done ? accent+"22" : "transparent", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                   {line.done && <Ionicons name="checkmark" size={15} color={accent}/>}
@@ -628,16 +629,16 @@ function MixedNoteEditor({ note, onSave, onDelete, onClose }: {
         <View style={{ borderTopWidth:1, borderTopColor:pageLine, backgroundColor:toolbarBg, paddingHorizontal:16, paddingVertical:10 }}>
           <View style={{ flexDirection:"row", alignItems:"center", justifyContent:"space-between" }}>
             <View style={{ flexDirection:"row", alignItems:"center", gap:12 }}>
-              <Pressable onPress={() => setLineKind("check")} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "check" ? accent+"18" : "transparent" }}>
+              <Pressable onPress={() => setLineKind("check")} accessibilityRole="button" accessibilityLabel="Checkbox line" style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "check" ? accent+"18" : "transparent" }}>
                 <Ionicons name="checkbox-outline" size={24} color={lines[activeLine]?.kind === "check" ? accent : pageText}/>
               </Pressable>
-              <Pressable onPress={() => setLineKind("bullet")} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "bullet" ? accent+"18" : "transparent" }}>
+              <Pressable onPress={() => setLineKind("bullet")} accessibilityRole="button" accessibilityLabel="Bullet line" style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18, backgroundColor:lines[activeLine]?.kind === "bullet" ? accent+"18" : "transparent" }}>
                 <Ionicons name="list-outline" size={25} color={lines[activeLine]?.kind === "bullet" ? accent : pageText}/>
               </Pressable>
-              <Pressable onPress={takePhoto} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
+              <Pressable onPress={takePhoto} accessibilityRole="button" accessibilityLabel="Take photo" style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
                 <Ionicons name="camera-outline" size={24} color={pageText}/>
               </Pressable>
-              <Pressable onPress={pickImage} style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
+              <Pressable onPress={pickImage} accessibilityRole="button" accessibilityLabel="Add photo from gallery" style={{ width:36, height:36, alignItems:"center", justifyContent:"center", borderRadius:18 }}>
                 <Ionicons name="image-outline" size={24} color={pageText}/>
               </Pressable>
             </View>
@@ -687,7 +688,7 @@ function DuePicker({ initial, onSave, onCancel }: {
   return (
     <View style={{ backgroundColor: theme.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 48, borderTopWidth: 1, borderColor: theme.borderStrong }}>
       <View style={{ width:40, height:4, borderRadius:2, backgroundColor: theme.borderStrong, alignSelf:"center", marginBottom:20 }}/>
-      <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom:16 }}>Set Reminder</Text>
+      <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom:16 }}>Set reminder</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom:16 }}>
         {DAYS.map(([label, d]) => (
           <Pressable key={d} onPress={() => setOff(d)} style={{ marginRight:8, paddingHorizontal:14, paddingVertical:9, borderRadius:999,
@@ -720,7 +721,7 @@ function DuePicker({ initial, onSave, onCancel }: {
           <Text style={{ color: theme.textMuted, fontWeight:"700" }}>Cancel</Text>
         </Pressable>
         <Pressable onPress={() => onSave(buildTs())} style={{ flex:2, paddingVertical:13, borderRadius:14, alignItems:"center", backgroundColor: theme.blue }}>
-          <Text style={{ color:"#fff", fontWeight: "700" }}>Set Reminder</Text>
+          <Text style={{ color:"#fff", fontWeight: "700" }}>Set reminder</Text>
         </Pressable>
       </View>
     </View>
@@ -942,7 +943,7 @@ export default function MissionsScreen() {
       return (
         <View style={[s.sectionHeaderRow, !isDay && s.boardDivider]}>
           <View>
-            <Text style={isDay ? s.dayTitle : s.sectionLabel}>{isDay ? fmt(selectedDay).toUpperCase() : "Unscheduled"}</Text>
+            <Text style={isDay ? s.dayTitle : s.sectionLabel}>{isDay ? fmt(selectedDay) : "Unscheduled"}</Text>
             <Text style={s.sectionMeta}>{isDay ? `${count} task${count === 1 ? "" : "s"} for this day` : draggingSection ? "Drop below this line to unschedule" : "No date attached"}</Text>
           </View>
           <View style={[s.countBadge, isDay && daySection && s.todayBadge]}>
@@ -1029,8 +1030,9 @@ export default function MissionsScreen() {
         )}
 
         <ScreenHeader subtitle="Tasks" right={
-          <Pressable onPress={shareProgress} style={s.shareBtn}>
-            <Text style={{color:theme.glow,fontWeight: "700",fontSize:12}}>↑ Share</Text>
+          <Pressable onPress={shareProgress} style={s.shareBtn} accessibilityRole="button" accessibilityLabel="Share your progress">
+            <Ionicons name="share-social-outline" size={18} color={theme.glow} />
+            <Text style={s.shareText}>Share</Text>
           </Pressable>
         }/>
 
@@ -1049,7 +1051,7 @@ export default function MissionsScreen() {
         <View style={s.sectionCard}>
           <View style={s.sectionHeaderRow}>
             <View>
-              <Text style={s.sectionLabel}>Day Notes</Text>
+              <Text style={s.sectionLabel}>Notes</Text>
               <Text style={s.sectionMeta}>{fmt(selectedDay)}</Text>
             </View>
             <Pressable onPress={()=>setShowNoteId("new")} style={s.noteAddBtn}>
@@ -1088,8 +1090,8 @@ const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   screen: { flex:1, backgroundColor: theme.bg },
   scroll: { flex:1 },
   container: { padding:16, paddingBottom:100 },
-  logo: { fontSize:28, fontWeight: "700", color: "#a855f7", letterSpacing: 0.3 },
-  shareBtn: { paddingHorizontal:12, paddingVertical:6, borderRadius:6, borderWidth:1, borderColor: "rgba(139,92,246,0.4)", backgroundColor: "rgba(139,92,246,0.08)" },
+  shareBtn: { flexDirection:"row", alignItems:"center", gap:6, paddingHorizontal:14, paddingVertical:9, borderRadius:999, borderWidth:1, borderColor: theme.chipBorder, backgroundColor: theme.chipBg },
+  shareText: { color: theme.glow, fontWeight: "600", fontSize: 14 },
   auraToast: { position:"absolute", top:56, left:16, right:16, zIndex:999, borderRadius:8, borderWidth:1,
     paddingHorizontal:16, paddingVertical:10, flexDirection:"row", alignItems:"center", gap:10 },
   dragHint: { flexDirection:"row", alignItems:"center", gap:8, backgroundColor: theme.chipBg, borderRadius:12, paddingHorizontal:12, paddingVertical:10, marginBottom:10, borderWidth:1, borderColor: theme.chipBorder },
@@ -1097,13 +1099,13 @@ const styles = (theme: ReturnType<typeof useSystemTheme>) => StyleSheet.create({
   dayPanel: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1,
     borderColor: theme.borderStrong,
     backgroundColor: theme.panelStrong },
-  dayTitle: { fontSize:9, fontWeight: "700", letterSpacing: 0.3, color: "#a855f7", },
+  dayTitle: { fontSize:15, fontWeight: "700", color: theme.text },
   section: { marginBottom:12 },
   sectionCard: { borderRadius:16, padding:14, marginBottom:12, borderWidth:1, borderColor: theme.borderSoft, backgroundColor: theme.panelSoft },
   sectionHeaderRow: { flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:10, gap:12 },
   boardDivider: { marginTop:14, paddingTop:14, borderTopWidth:1, borderTopColor:theme.borderSoft },
-  sectionLabel: { fontSize:9, fontWeight: "700", letterSpacing: 0.3, color: "#8b7fc7" },
-  sectionMeta: { color: theme.textDim, fontSize:11, marginTop:3 },
+  sectionLabel: { fontSize:15, fontWeight: "700", color: theme.text },
+  sectionMeta: { color: theme.textMuted, fontSize:13, marginTop:3 },
   countBadge: { minWidth:34, height:28, borderRadius:999, paddingHorizontal:10, alignItems:"center", justifyContent:"center", backgroundColor:theme.chipBg, borderWidth:1, borderColor:theme.chipBorder },
   countBadgeText: { color:theme.textMuted, fontWeight: "700", fontSize:11 },
   todayBadge: { backgroundColor: theme.blue, borderColor: theme.blue },

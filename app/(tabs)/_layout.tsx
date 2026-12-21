@@ -37,7 +37,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home-outline", "home") }} />
-      <Tabs.Screen name="quests" options={{ title: "Challenges", tabBarIcon: icon("flash-outline", "flash") }} />
+      <Tabs.Screen name="quests" options={{ title: "Challenges", tabBarIcon: icon("trophy-outline", "trophy") }} />
       <Tabs.Screen name="missions" options={{ title: "Tasks", tabBarIcon: icon("checkbox-outline", "checkbox") }} />
       <Tabs.Screen name="social" options={{ title: "Friends", tabBarIcon: icon("people-outline", "people") }} />
       <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person-outline", "person") }} />

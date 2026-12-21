@@ -21,12 +21,11 @@ const { width: W, height: H } = Dimensions.get("window");
 
 // ── Chain steps shown as progress logos ──────────────────────────────────────
 const CHAIN = [
-  { emoji: "01", label: "Focus" },
-  { emoji: "02", label: "Generate" },
-  { emoji: "03", label: "Claim XP" },
-  { emoji: "04", label: "Tasks" },
-  { emoji: "05", label: "Goals" },
-  { emoji: "06", label: "Avatar" },
+  { emoji: "01", label: "Challenges" },
+  { emoji: "02", label: "Claim XP" },
+  { emoji: "03", label: "Tasks" },
+  { emoji: "04", label: "Goals" },
+  { emoji: "05", label: "Avatar" },
 ];
 
 // ── Step definitions ──────────────────────────────────────────────────────────
@@ -42,68 +41,36 @@ type TutStep = {
 
 const STEPS: TutStep[] = [
   {
-    id: "welcome",
-    title: "Welcome to Questwell",
-    desc: "Challenges, tasks, notes and goals in one daily routine. Here is a one-minute tour.",
-    chainActive: -1,
-    screen: "overview",
-    cta: "Start tour",
-  },
-  {
-    id: "focus",
-    title: "Pick what to work on",
-    desc: "Choose focus areas so your daily challenges fit the day you want.",
+    id: "challenges",
+    title: "Create today's challenges",
+    desc: "Pick a focus, then write your own challenges or let Generate suggest some.",
     chainActive: 0,
-    screen: "challenges",
-    cta: "Next",
-  },
-  {
-    id: "generate",
-    title: "Create your challenges",
-    desc: "Write your own challenges or let Generate suggest new ones.",
-    chainActive: 1,
     screen: "generate",
     cta: "Next",
     navigateTo: "/quests",
   },
   {
-    id: "complete",
-    title: "Check them off",
-    desc: "Tick each challenge as you finish it. When all are done, your reward is ready.",
-    chainActive: 2,
+    id: "claim",
+    title: "Check them off, claim XP",
+    desc: "Tick each challenge when you finish it. When all are done, claim your XP and level up.",
+    chainActive: 1,
     screen: "complete",
     cta: "Next",
   },
   {
-    id: "claim",
-    title: "Claim your XP",
-    desc: "Rewards raise your XP, level and stats.",
-    chainActive: 2,
-    screen: "claim",
-    cta: "Next",
-  },
-  {
     id: "tasks",
-    title: "Plan your tasks",
-    desc: "Drag tasks onto a day to plan them, or back to Unscheduled. Reorder them any time.",
-    chainActive: 3,
+    title: "Plan tasks and notes",
+    desc: "Put tasks on a day or keep them unscheduled. Every day has its own notes.",
+    chainActive: 2,
     screen: "tasks",
     cta: "Next",
     navigateTo: "/missions",
   },
   {
-    id: "notes",
-    title: "Keep notes for each day",
-    desc: "Every day has its own notes, with text, bullet points and checkboxes.",
-    chainActive: 3,
-    screen: "notes",
-    cta: "Next",
-  },
-  {
     id: "goals",
     title: "Track monthly goals",
-    desc: "Your running goals show on Home with their progress.",
-    chainActive: 4,
+    desc: "Your goals show on Home with their progress.",
+    chainActive: 3,
     screen: "goals",
     cta: "Next",
     navigateTo: "/",
@@ -111,27 +78,19 @@ const STEPS: TutStep[] = [
   {
     id: "avatar",
     title: "Make the avatar yours",
-    desc: "Change hair, outfit and more in your profile.",
-    chainActive: 5,
+    desc: "Change hair, outfit and more in your profile. You can replay this tour from Settings.",
+    chainActive: 4,
     screen: "avatar",
     navigateTo: "/profile",
-    cta: "Next",
-  },
-  {
-    id: "done",
-    title: "You are ready",
-    desc: "Start with today's challenges. You can replay this tour from Settings.",
-    chainActive: -1,
-    screen: "overview",
     cta: "Done",
   },
 ];
 
 // ── SVG Screen Illustrations ──────────────────────────────────────────────────
-const CYAN   = "#b4a9ff";
-const BLUE   = "#6352e8";
-const PURPLE = "#a78bfa";
-const GREEN  = "#8b7cf6";
+const CYAN   = "#93c5fd";
+const BLUE   = "#2563eb";
+const PURPLE = "#38bdf8";
+const GREEN  = "#4ade80";
 const GOLD   = "#fbbf24";
 const DARK   = "#11131c";
 const PANEL  = "#1b1f2d";
@@ -433,7 +392,7 @@ function IllustrationGoalsModern() {
       <SvgText x={W/2} y={28} textAnchor="middle" fill={CYAN} fontSize={13} fontWeight="700" letterSpacing="0.3">Monthly goals</SvgText>
 
       <Rect x={16} y={46} width={W-32} height={92} rx={18} fill={PANEL} stroke={CYAN} strokeWidth={1} strokeOpacity={0.4}/>
-      <SvgText x={32} y={74} fill="#fff" fontSize={16} fontWeight="700">Running Now</SvgText>
+      <SvgText x={32} y={74} fill="#fff" fontSize={16} fontWeight="700">Running now</SvgText>
       <SvgText x={32} y={98} fill={MUTED} fontSize={11}>2 active goals - 14 / 42 cells</SvgText>
       <Rect x={32} y={112} width={W-64} height={8} rx={4} fill="#0a1a30"/>
       <Rect x={32} y={112} width={(W-64)*0.33} height={8} rx={4} fill={GREEN}/>

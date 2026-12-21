@@ -188,7 +188,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
         <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>Create account</Text>
       </Pressable>
       <Pressable onPress={() => setView("login")} style={[s.btn, {borderWidth:1, borderColor:theme.borderStrong, width:"100%"}]}>
-        <Text style={{color:theme.text, fontWeight:"700", fontSize:15}}>Sign In</Text>
+        <Text style={{color:theme.text, fontWeight:"700", fontSize:15}}>Sign in</Text>
       </Pressable>
     </View>
   );
@@ -235,7 +235,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
         <Pressable onPress={() => setView("landing")} style={{marginBottom:20}}>
           <Text style={{color:theme.cyan, fontSize:15}}>← Back</Text>
         </Pressable>
-        <Text style={s.title}>Sign In</Text>
+        <Text style={s.title}>Sign in</Text>
         <Text style={s.subtitle}>Welcome back.</Text>
         <TextInput value={email} onChangeText={setEmail} placeholder="Email address"
           placeholderTextColor={theme.textDim} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
@@ -244,7 +244,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           placeholderTextColor={theme.textDim} secureTextEntry style={s.input}/>
         <Pressable onPress={doLogin} disabled={loading}
           style={[s.btn, {backgroundColor:theme.blue, opacity:loading?0.6:1}]}>
-          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Signing in…":"Sign In"}</Text>
+          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Signing in…":"Sign in"}</Text>
         </Pressable>
         <Pressable onPress={() => setView("forgot")} style={s.link}>
           <Text style={{color:theme.cyan, fontSize:13}}>Forgot password?</Text>
@@ -270,7 +270,7 @@ function AuthScreen({ onSuccess }: { onSuccess: () => void }) {
           style={s.input}/>
         <Pressable onPress={doForgot} disabled={loading}
           style={[s.btn, {backgroundColor:theme.blue, opacity:loading?0.6:1}]}>
-          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Sending…":"Send Reset Link"}</Text>
+          <Text style={{color:"#fff", fontWeight: "700", fontSize:15}}>{loading?"Sending…":"Send reset link"}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -335,7 +335,7 @@ function ShareModal({ friend, onClose }: { friend: Friendship; onClose: () => vo
           padding:20, maxHeight:"85%", borderTopWidth:1, borderColor:theme.borderStrong}}>
           <View style={{flexDirection:"row", justifyContent:"space-between", alignItems:"center", marginBottom:14}}>
             <Text style={{color:theme.text, fontWeight: "700", fontSize:17}}>Share with {friend.display_name}</Text>
-            <Pressable onPress={onClose} hitSlop={16}><Ionicons name="close" size={22} color={theme.textDim} /></Pressable>
+            <Pressable onPress={onClose} hitSlop={16} accessibilityRole="button" accessibilityLabel="Close"><Ionicons name="close" size={22} color={theme.textDim} /></Pressable>
           </View>
           <TextInput value={message} onChangeText={setMessage}
             placeholder="Add a message… (optional)" placeholderTextColor={theme.textDim}
@@ -382,7 +382,7 @@ function InboxCard({ item, onAccept, onSeen }: {
 }) {
   const theme = useSystemTheme();
   const TYPE_LABEL: Record<string,string> = {task:"Task",note:"Note",challenge:"Challenge",goal:"Goal"};
-  const ACTION: Record<string,string>     = {task:"Add to My Tasks",note:"Save Note",challenge:"View Challenge",goal:"Add Goal"};
+  const ACTION: Record<string,string>     = {task:"Add to My Tasks",note:"Save note",challenge:"View challenge",goal:"Add goal"};
 
   useEffect(() => {
     if (item.seen) return;
@@ -550,7 +550,7 @@ export default function SocialScreen() {
           <View>
             {pendingIn.length > 0 && (
               <View style={{marginBottom:16}}>
-                <Text style={s.secLabel}>Requests Received</Text>
+                <Text style={s.secLabel}>Requests received</Text>
                 {pendingIn.map(f=>(
                   <FriendCard key={f.friendship_id} user={f} action={
                     <View style={{gap:6}}>
@@ -604,7 +604,7 @@ export default function SocialScreen() {
         {/* ── INBOX ── */}
         {tab==="inbox" && (
           <View>
-            <Text style={s.secLabel}>Shared With You</Text>
+            <Text style={s.secLabel}>Shared with you</Text>
             {inbox.length===0 && (
               <Text style={{color:theme.textDim,fontSize:13,textAlign:"center",paddingVertical:20}}>
                 Nothing here yet.{"\n"}Ask a friend to share something!

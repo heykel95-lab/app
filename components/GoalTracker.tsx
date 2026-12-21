@@ -172,10 +172,10 @@ export default function GoalTracker() {
     Alert.alert(goal.title, "Choose an action", [
       { text: "Cancel", style: "cancel" },
       ...(!isClosed(goal) ? [{
-        text: "End Month",
+        text: "End month",
         onPress: () => Alert.alert("End this month?", "The goal will move to the history list.", [
           { text: "Cancel", style: "cancel" as const },
-          { text: "End Month", onPress: () => store.terminateGoal(goal.id) },
+          { text: "End month", onPress: () => store.terminateGoal(goal.id) },
         ]),
       }] : []),
       {
@@ -249,7 +249,7 @@ export default function GoalTracker() {
       <View style={styles.overviewCard}>
         <View style={styles.overviewTop}>
           <View>
-            <Text style={styles.overviewLabel}>Running Now</Text>
+            <Text style={styles.overviewLabel}>Running now</Text>
             <Text style={styles.overviewTitle}>
               {activeGoals.length === 0 ? "No active monthly goals" : `${activeGoals.length} active goal${activeGoals.length === 1 ? "" : "s"}`}
             </Text>
@@ -315,7 +315,7 @@ export default function GoalTracker() {
           {activeGoals.length > 0 && <View style={styles.goalList}>{activeGoals.map((goal) => renderGoal(goal))}</View>}
           {closedGoals.length > 0 && (
             <View style={styles.historyBlock}>
-              <Text style={styles.sectionLabel}>Goal History</Text>
+              <Text style={styles.sectionLabel}>Goal history</Text>
               <View style={styles.goalList}>{closedGoals.map((goal) => renderGoal(goal, true))}</View>
             </View>
           )}
@@ -326,8 +326,8 @@ export default function GoalTracker() {
         <Pressable style={styles.overlay} onPress={() => setShowAdd(false)} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
-          <Text style={styles.sheetTitle}>New Monthly Goal</Text>
-          <Text style={styles.label}>Goal Name</Text>
+          <Text style={styles.sheetTitle}>New monthly goal</Text>
+          <Text style={styles.label}>Goal name</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -355,7 +355,7 @@ export default function GoalTracker() {
           </View>
 
           <Pressable onPress={handleAdd} style={[styles.createButton, { backgroundColor: color.hex }]}>
-            <Text style={styles.createText}>Create Goal</Text>
+            <Text style={styles.createText}>Create goal</Text>
           </Pressable>
         </View>
       </Modal>

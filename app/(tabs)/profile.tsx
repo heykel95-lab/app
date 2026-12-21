@@ -298,7 +298,7 @@ export default function ProfileScreen() {
             <View style={styles.streakDivider} />
             <View style={styles.streakItem}>
               <Text style={styles.streakVal}>{questHistory.filter((h) => h.completed).length}</Text>
-              <Text style={styles.streakLbl}>Days Won</Text>
+              <Text style={styles.streakLbl}>Days won</Text>
             </View>
           </View>
         </SystemPanel>
@@ -333,22 +333,22 @@ export default function ProfileScreen() {
 
           {avatarTab === "identity" && (
             <>
-              <Text style={styles.label}>Avatar Type</Text>
+              <Text style={styles.label}>Avatar type</Text>
               <View style={styles.optionRow}>
                 {genderOptions.map((gender) => pill(genderLabels[gender], avatar.gender === gender, () => setGender(gender)))}
               </View>
 
-              <Text style={styles.label}>Skin Tone</Text>
+              <Text style={styles.label}>Skin tone</Text>
               <View style={styles.gridRow}>
                 {skinOptions.map((tone) => swatch(skinToneLabels[tone], skinToneColors[tone], avatar.skinTone === tone, () => updateAvatar("skinTone", tone)))}
               </View>
 
-              <Text style={styles.label}>Face Shape</Text>
+              <Text style={styles.label}>Face shape</Text>
               <View style={styles.optionRow}>
                 {faceTypeOptions.map((face) => pill(faceTypeLabels[face], avatar.faceType === face, () => updateAvatar("faceType", face)))}
               </View>
 
-              <Text style={styles.label}>Eye Color</Text>
+              <Text style={styles.label}>Eye color</Text>
               <View style={styles.gridRow}>
                 {eyeColorOptions.map((eye) => swatch(eyeColorLabels[eye], eyeColorValues[eye], avatar.eyeColor === eye, () => updateAvatar("eyeColor", eye)))}
               </View>
@@ -357,19 +357,19 @@ export default function ProfileScreen() {
 
           {avatarTab === "look" && (
             <>
-              <Text style={styles.label}>Hair Color</Text>
+              <Text style={styles.label}>Hair color</Text>
               <View style={styles.gridRow}>
                 {hairColorOptions.map((hair) => swatch(hairColorLabels[hair], hairColorValues[hair], avatar.hairColor === hair, () => updateAvatar("hairColor", hair)))}
               </View>
 
-              <Text style={styles.label}>Hair Style</Text>
+              <Text style={styles.label}>Hair style</Text>
               <View style={styles.optionRow}>
                 {(avatar.gender === "female" ? femaleHairStyleOptions : maleHairStyleOptions).map((hair) => pill(hairStyleLabels[hair], avatar.hairStyle === hair, () => updateAvatar("hairStyle", hair)))}
               </View>
 
               {avatar.gender !== "female" && (
                 <>
-                  <Text style={styles.label}>Facial Hair</Text>
+                  <Text style={styles.label}>Facial hair</Text>
                   <View style={styles.optionRow}>
                     {beardStyleOptions.map((beard) => pill(beardStyleLabels[beard], avatar.beardStyle === beard, () => updateAvatar("beardStyle", beard)))}
                   </View>

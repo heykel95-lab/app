@@ -14,14 +14,14 @@ import { useGameStore } from "../../stores/game-store";
 
 const FOCUS_OPTIONS = ["Discipline", "Fitness", "Study", "Recovery", "Confidence"] as const;
 const FOCUS_COLORS: Record<string, string> = {
-  Discipline: "#8b5cf6",
+  Discipline: "#2563eb",
   Fitness: "#ef4444",
   Study: "#3b82f6",
   Recovery: "#22c55e",
   Confidence: "#f59e0b",
 };
 const STYLE_OPTIONS = ["Short tasks", "Hard mode", "Outdoor", "Quiet focus", "Health", "Social"] as const;
-const SLOT_COLORS = ["#38bdf8", "#a78bfa", "#4ade80", "#f59e0b", "#f472b6", "#fb923c"];
+const SLOT_COLORS = ["#38bdf8", "#2563eb", "#4ade80", "#f59e0b", "#f472b6", "#fb923c"];
 
 function isSensibleQuestTitle(title: string) {
   const cleaned = title.trim();

@@ -213,7 +213,7 @@ export async function scheduleMissionReminder(params: {
       name: "Mission Reminders",
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 100, 250],
-      lightColor: "#a78bfa",
+      lightColor: "#3b82f6",
       sound: "default",
     });
   }

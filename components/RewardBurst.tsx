@@ -5,7 +5,7 @@ import { AvatarConfig } from "../constants/avatar-pack";
 
 const CLASS_COLORS: Record<string, string[]> = {
   Warrior:    ["#f87171","#fb923c","#fbbf24"],
-  Sage:       ["#60a5fa","#818cf8","#c4b5fd"],
+  Sage:       ["#60a5fa","#3b82f6","#93c5fd"],
   Ranger:     ["#67e8f9","#38bdf8","#0ea5e9"],
   Guardian:   ["#4ade80","#86efac","#bbf7d0"],
   Shadow:     ["#a78bfa","#c084fc","#e879f9"],

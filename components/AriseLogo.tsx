@@ -19,8 +19,8 @@ function IconLogo({ size }: { size: number }) {
       <Svg width={size} height={size} viewBox="0 0 120 120">
         <Defs>
           <LinearGradient id="ariseMarkBg" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor="#7d6ff8" />
-            <Stop offset="100%" stopColor="#4f3fd6" />
+            <Stop offset="0%" stopColor="#3b82f6" />
+            <Stop offset="100%" stopColor="#1d4ed8" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="120" height="120" rx="30" fill="url(#ariseMarkBg)" />
@@ -46,7 +46,7 @@ function WordmarkLogo({ size }: { size: number }) {
         >
           Questwell
         </SvgText>
-        <Rect x="0" y={height - 5} width={size * 0.36} height="3" rx="1.5" fill="#8b5cf6" />
+        <Rect x="0" y={height - 5} width={size * 0.36} height="3" rx="1.5" fill="#2563eb" />
       </Svg>
     </View>
   );
